@@ -10,7 +10,7 @@ npm run check
 ```
 
 ## Yayınlama
-Firebase Hosting projesi `ingilizce-07`. CI yalnızca test eder; otomatik yayınlama yoktur.
+Firebase Hosting projesi `ingilizce-07`. PR üzerinde CI yalnızca test eder. `main` üzerinde başarılı doğrulamadan sonra Hosting yayını yapılır. GitHub Actions repository variable `GCP_WIF_PROVIDER` mevcut `zumrenet-657e1` GitHub OIDC provider'ının tam kaynak adını içermelidir. `ingilizce-hosting-deployer@zumrenet-657e1.iam.gserviceaccount.com` servis hesabına yalnızca bu repo için `roles/iam.workloadIdentityUser`, hedef `ingilizce-07` projesinde gerekli Hosting yetkileri verilmelidir. JSON servis hesabı anahtarı kullanılmaz. Cloud Functions ve Scheduler bu workflow tarafından dağıtılmaz.
 ```bash
 npm run build
 firebase deploy --only hosting --project ingilizce-07
