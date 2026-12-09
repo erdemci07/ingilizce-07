@@ -1,0 +1,79 @@
+name: Verify and deploy English app
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: english-web-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --no-audit --no-fund
+          else
+            npm install --no-audit --no-fund
+          fi
+      - name: TypeScript, lint, tests and production build
+        run: npm run check
+      - name: Upload verified build
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v5
+        with:
+          name: verified-english-web
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+  deploy-hosting:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v6
+        with:
+          name: verified-english-web
+          path: dist
+      - name: Check deployment configuration
+        env:
+          WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+        run: |
+          set -euo pipefail
+          case "$WIF_PROVIDER" in
+            projects/542741706921/locations/global/workloadIdentityPools/github-pool/providers/*) ;;
+            *) echo "::error::Set repository Actions variable GCP_WIF_PROVIDER to the verified GitHub provider resource in zumrenet-657e1."; exit 1 ;;
+          esac
+          test -s dist/index.html
+      - name: Authenticate using Workload Identity Federation
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ingilizce-hosting-deployer@zumrenet-657e1.iam.gserviceaccount.com
+          project_id: ingilizce-07
+      - name: Deploy English Firebase Hosting only
+        run: npx --yes firebase-tools@15.32.0 deploy --only hosting --project ingilizce-07 --non-interactive
+      - name: Check live site
+        run: |
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --max-time 30 https://ingilizce-07.web.app/ -o /tmp/english-live.html
+          grep -Fq 'İngilizce Koçum' /tmp/english-live.html
