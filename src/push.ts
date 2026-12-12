@@ -1,6 +1,6 @@
 export const API = 'https://us-central1-zumrenet-657e1.cloudfunctions.net/ingilizcePushApi';
 export const DEVICE_KEY = 'english-push-device-v1';
-export const validCode = (value: string) => /^[a-f0-9]{64}$/.test(value);
+export const validDeviceSecret = (value: string) => /^[a-f0-9]{64}$/.test(value);
 export function decodeVapid(value: string): Uint8Array<ArrayBuffer> {
   const base64 = value.replace(/-/g, '+').replace(/_/g, '/');
   const raw = atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '='));
@@ -20,7 +20,7 @@ export function supported() {
   return window.isSecureContext && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 }
 export function storedSecret() {
-  try { const s = localStorage.getItem(DEVICE_KEY); return s && validCode(s) ? s : null; }
+  try { const s = localStorage.getItem(DEVICE_KEY); return s && validDeviceSecret(s) ? s : null; }
   catch { return null; }
 }
 export function ensureSecret() {
