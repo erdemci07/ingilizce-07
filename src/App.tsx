@@ -40,7 +40,6 @@ export default function App(){
   const day=dateKey(new Date());
   const current=progress.date===day?progress:emptyProgress(day);
   const pct=current.done.length*20;
-  useEffect(()=>{try{localStorage.setItem(STORAGE_KEY,JSON.stringify(progress));}catch{/* storage may be disabled */}},[progress]);
   useEffect(()=>{const refresh=()=>setProgress(loadProgress());window.addEventListener(CLOUD_UPDATED,refresh);return()=>window.removeEventListener(CLOUD_UPDATED,refresh);},[]);
   function toggleTask(id:string){
     const next=toggle(progress.date===day?progress:emptyProgress(day),id);
