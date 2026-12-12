@@ -12,6 +12,9 @@ for(const width of [320,390,1280]){
   await page.getByRole('button',{name:'C Despite'}).click();
   await page.getByRole('button',{name:'Cevabımı kontrol et'}).click();
   await expect(page.getByText('Doğru cevap!',{exact:true})).toBeVisible();
+  await expect(page.getByText('Kelime kelime / kalıp kalıp')).toBeVisible();
+  await expect(page.getByText('yüksek maliyet',{exact:true})).toBeVisible();
+  await expect(page.getByText('Önce boşluktan sonrasına bak',{exact:true})).toBeVisible();
   await page.getByText('5 seçeneğin açıklaması').click();
   await expect(page.getByText('A) Although — Yanlış')).toBeVisible();
   await page.getByText('Öğrenilecek 3 kelime').click();

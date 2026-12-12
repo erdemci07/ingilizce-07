@@ -23,3 +23,25 @@ describe('private study packs',()=>{
   expect(readAttempts('broken')).toEqual({});
  });
 });
+
+describe('bilingual learning upgrades',()=>{
+ it('accepts the first distributed package format and normalizes its identity',()=>{
+  const legacy={...q,id:'yokdil-fen-2019-2-q01'};
+  expect(parsePack(JSON.stringify({format:'english-coach-archive-v1',title:'Legacy',questions:[legacy]})).questions[0].id).toBe(q.id);
+ });
+ it('preserves enriched records when importing an older copy',()=>{
+  const p=parsePack(raw);
+  const learning=questions[0].learning!;
+  const older={...p,questions:p.questions.map(item=>{const copy={...item};delete copy.learning;return copy;})};
+  const enriched={...older,questions:older.questions.map(item=>({...item,learning}))};
+  expect(mergePack(older,enriched).questions[0].learning).toEqual(learning);
+  expect(mergePack(enriched,older).questions[0].learning).toEqual(learning);
+ });
+ it('rejects mismatched segments and incomplete strategies',()=>{
+  const p=parsePack(raw);
+  const learning=questions[0].learning!;
+  for(const invalid of [{...learning,segments:[{en:'wrong',tr:'yanlış'},{en:'text',tr:'metin'}]},{...learning,steps:learning.steps.slice(0,2)}]){
+    expect(()=>parsePack(JSON.stringify({...p,questions:[{...p.questions[0],learning:invalid}]}))).toThrow();
+  }
+ });
+});

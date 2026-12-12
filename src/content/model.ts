@@ -9,6 +9,10 @@ export type Vocabulary = {
   word: string; partOfSpeech: string; meaningTr: string; family: string[];
   exampleEn: string; exampleTr: string;
 };
+export type LearningGuide = {
+  segments: { en: string; tr: string }[];
+  steps: { title: string; text: string }[];
+};
 export type Question = {
   schemaVersion: 1;
   id: string;
@@ -26,6 +30,7 @@ export type Question = {
   miniLessonTr: string;
   strategyTr: string;
   hintTr?: string;
+  learning?: LearningGuide;
   review: { status: 'draft' } | { status: 'reviewed'; reviewer: string; date: string; evidence: string };
 };
 const record = (v: unknown): v is Record<string, unknown> =>
@@ -84,6 +89,26 @@ export function validateQuestion(value: unknown, scope: 'public' | 'private' = '
         seen.add(key);
       }
     });
+  }
+  if (q.learning !== undefined) {
+    const l = q.learning;
+    if (!record(l) || !Array.isArray(l.segments) || l.segments.length < 2 || l.segments.length > 120 ||
+        l.segments.some(s => !record(s) || !nonempty(s.en) || !nonempty(s.tr)) ||
+        !Array.isArray(l.steps) || l.steps.length !== 3 ||
+        l.steps.some(s => !record(s) || !nonempty(s.title) || !nonempty(s.text))) errors.push('learning guide');
+    else if (nonempty(q.stem) && Array.isArray(q.options) && (q.type === 'grammar' || q.type === 'vocabulary')) {
+      const correct = q.options.find(o => record(o) && o.id === q.answer);
+      if (record(correct) && nonempty(correct.text)) {
+        const blanks = q.stem.match(/_{3,}|-{4,}/g) ?? [];
+        const answers = blanks.length === 1 ? [correct.text] : correct.text.split(/\s*\/\s*/);
+        if (blanks.length > 0 && blanks.length === answers.length) {
+          let i = 0;
+          const filled = q.stem.replace(/_{3,}|-{4,}/g, () => answers[i++]);
+          const reconstructed = l.segments.map(s => s.en).join(' ');
+          if (normalize(filled) !== normalize(reconstructed)) errors.push('learning segments do not match completed stem');
+        }
+      }
+    }
   }
   if (!record(q.review) || !member(q.review.status,['draft','reviewed'])) errors.push('review');
   else if (q.review.status === 'reviewed') {
