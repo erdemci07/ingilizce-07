@@ -27,3 +27,11 @@ Yayınlama için Firebase CLI kimlik doğrulaması gerekir. Yetki kurulmadan can
 
 ## ENG-INFRA-002 PWA ve bildirimler
 HTTPS Hosting'de manifest, PNG ikonlar ve push service worker. Çevrimdışı ders erişimi bu fazda yoktur. iOS 16.4+ Safari ana ekrana ekleme, Android Chrome desteklenir. Bugün > Çalışma hatırlatmaları > Bildirimleri etkinleştir > Deneme gönder. Hesap veya eşleştirme kodu gerekmez; tarayıcı otomatik cihaz sırrı oluşturur. Her cihaz kendi aboneliğini yönetir. Her gün 19:00 Türkiye saati. Öğrenme verileri cihazda kalır. Push sağlayıcısının kabulü fiziksel teslimat garantisi değildir. Gerçek cihaz testi gerekir.
+
+## ENG-002B — İçerik modeli ve kalite kapısı
+- `src/content/archive.ts`: 12 Aralık 2026 tarihli özel Drive dosya adı envanteri. 14 oturum, 472 PNG; 5 oturumda 1–80 numaraları, 9 oturumda sekiz numara. 2019/1 ve 2025/2 mevcut değil. PDF'ler/görseller tek tek doğrulanmış değildir.
+- `src/content/model.ts`: sürümlü soru şeması, kaynak kimliği, tür, seviye, konu, beş seçenek, doğru cevap, seçenek açıklamaları, çeviri, kelime ailesi, mini ders, strateji, inceleme kanıtı.
+- `src/content/questions.ts`: yalnızca özgün örnek; insan incelemesi yapılmadığı için taslak. Otomatik testler yapısal tutarlılığı denetler; dilbilgisel doğruluk, pedagojik kalite veya telif izni garantilemez.
+- Kamuya açık katalog doğrulayıcısı arşiv kaynaklı soru içeriğini reddeder. Özel katalog modu yalnızca ileride izinli/özel erişim için veri modelidir; erişim kontrolü değildir. ÖSYM metinleri, görselleri, cevap anahtarları ve özel Drive bağlantıları repoya alınmamıştır. Gerçek arşiv kullanımı ayrı izin/erişim tasarımı gerektirir.
+- Sorular ekranı özgün örneğin ayrıntılı çözümünü ve arşiv sayımını gösterir. Henüz 472 çözümlü soru yoktur. Mevcut ilerleme ve push kodu korunmuştur.
+- Yeni özgün sorular eklenirken `npm run check` çalıştırılır. Katalogdaki her kayıt için doğrulama testi zorunludur.
