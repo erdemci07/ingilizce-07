@@ -29,6 +29,10 @@ jobs:
           fi
       - name: TypeScript, lint, tests and production build
         run: npm run check
+      - name: Install Chromium for mobile layout checks
+        run: npx playwright install --with-deps chromium
+      - name: Browser study flow at mobile and desktop widths
+        run: npm run test:ui
       - name: Upload verified build
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-artifact@v5

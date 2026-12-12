@@ -1,4 +1,5 @@
 import type { Question } from './model';
+import { starterQuestions } from './starter';
 
 // Original practice example; not an ÖSYM question or a human-reviewed item.
 export const questions: readonly Question[] = [{
@@ -26,5 +27,6 @@ export const questions: readonly Question[] = [{
   ],
   miniLessonTr:'Despite + isim / V-ing; although ve even though + özne + çekimli fiil. Örnek: Despite the rain, we walked. Although it was raining, we walked.',
   strategyTr:'Önce boşluktan sonraki yapıya bak: isim grubu mu, yan cümle mi? Ardından anlam ilişkisini belirle.',
+  hintTr:'Boşluktan sonra çekimli fiil mi, isim grubu mu var?',
   review:{ status:'draft' }
-}];
+}, ...starterQuestions];
