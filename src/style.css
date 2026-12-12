@@ -12,3 +12,42 @@
 @media(max-width:680px){.study-area{gap:11px}.study-card{padding:15px}.study-tabs button{font-size:13px}.study-choices button{font-size:16px}.study-actions{flex-wrap:wrap}.study-actions .study-primary,.study-actions .study-secondary{flex:1 1 125px}.bottom-nav button{min-height:44px;min-width:44px}.content{padding-bottom:calc(112px + env(safe-area-inset-bottom))}.study-filters label{flex-basis:120px}.study-card h2{line-height:1.6}}
 
 @media(max-width:680px){.sidebar{visibility:hidden}.sidebar.open{visibility:visible}}
+
+/* ENG-002D — mobile learning cards */
+.study-area{--learn-ink:#173c2d;--learn-muted:#52685b;--learn-line:#dbe5d9;--learn-paper:#fbfcf8;gap:13px}
+.study-card{border-radius:24px;border-color:#e0e7dc;box-shadow:0 6px 24px #263d2710;padding:clamp(17px,3vw,28px)}
+.study-tags span:first-child{background:#214c39;color:#fff;border-radius:999px;padding:6px 10px}
+.study-tags span{border-radius:999px;padding:6px 10px}
+.study-card h2{font-weight:650;letter-spacing:-.015em;line-height:1.65}
+.study-choices{gap:10px}.study-choices button{border-radius:15px;min-height:60px;padding:12px;box-shadow:0 2px 4px #253c2710}
+.study-choices button b{border-radius:11px;width:35px;height:35px}.study-choices button.chosen{padding:11px}
+.study-choices button:disabled{opacity:1}
+.study-primary{min-height:52px!important;border-radius:14px;box-shadow:0 4px 12px #214c3920}
+.study-secondary{border-radius:13px}
+.study-result{border-radius:17px;padding:17px;border:1px solid #c9e2cb}
+.study-result.wrong{border-color:#ead6bd}
+.study-explain{padding:4px 2px}
+.learn-card{margin:15px 0;padding:15px;border:1px solid var(--learn-line);border-radius:18px;background:var(--learn-paper);min-width:0}
+.learn-heading{display:flex;align-items:center;gap:11px;margin-bottom:12px}
+.learn-icon{width:43px;height:43px;flex:none;border-radius:13px;background:#e6efe2;color:#28583e;display:grid;place-items:center}
+.learn-heading h3{font-size:15px;line-height:1.4;margin:0;color:var(--learn-ink)}
+.learn-heading p,.learn-note{font-size:12px;line-height:1.6;color:var(--learn-muted);margin:4px 0 0}
+.learn-segments summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;font-size:14px;font-weight:700;cursor:pointer;list-style:none}
+.learn-segments summary::-webkit-details-marker{display:none}.learn-segments[open] summary svg{transform:rotate(180deg)}
+.learn-grid{display:grid;gap:6px;margin:12px 0}
+.learn-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center;padding:10px;border-radius:10px;background:#fff;border:1px solid #e5ebe1;line-height:1.5;font-size:14px}
+.learn-pair span{min-width:0;overflow-wrap:anywhere}.learn-pair span:first-child{font-weight:700;color:#214c39}.learn-pair span:last-child{color:#3e5546}
+.learn-translation{background:#e9f1e5;border-radius:13px;padding:13px;margin-top:12px}
+.learn-translation>span{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;color:#315d40}
+.learn-translation p{font-size:15px;line-height:1.75;margin:8px 0 0}
+.learn-strategy .learn-icon{background:#f3e9d6;color:#795521}
+.learn-steps{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:14px}
+.learn-steps li{display:grid;grid-template-columns:29px minmax(0,1fr);gap:10px;align-items:start}
+.learn-steps li>span{display:grid;place-items:center;width:29px;height:29px;border-radius:50%;background:#214c39;color:#fff;font-size:13px;font-weight:700}
+.learn-steps strong{font-size:14px;color:var(--learn-ink)}.learn-steps p{font-size:14px;line-height:1.7;margin:5px 0 0;overflow-wrap:anywhere}
+.study-status-filter{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.study-status-filter button{border:1px solid #d9e4d7;background:#fff;border-radius:12px;color:#345a40;font-size:12px;font-weight:700;padding:6px}
+.study-status-filter button[aria-pressed=true]{background:#e7f0e4;border-color:#6d9874}
+.learn-segments summary:focus-visible{outline:3px solid #7ca887;outline-offset:2px}
+@media(max-width:680px){.study-card{border-radius:20px;padding:15px}.learn-card{padding:12px;border-radius:15px}.learn-pair{font-size:14px;gap:8px;padding:9px}.study-choices button{min-height:58px}.study-card h2{font-size:18px}.learn-steps p{font-size:14px}.study-area{gap:10px}}
+@media(max-width:360px){.study-card{padding:12px}.learn-card{padding:10px}.learn-pair{font-size:13px;padding:8px}.learn-heading{gap:8px}.learn-icon{width:36px;height:36px}.study-tabs button{gap:4px;font-size:12px}}

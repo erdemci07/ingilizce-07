@@ -27,6 +27,14 @@ export const questions: readonly Question[] = [{
   ],
   miniLessonTr:'Despite + isim / V-ing; although ve even though + özne + çekimli fiil. Örnek: Despite the rain, we walked. Although it was raining, we walked.',
   strategyTr:'Önce boşluktan sonraki yapıya bak: isim grubu mu, yan cümle mi? Ardından anlam ilişkisini belirle.',
+  learning:{
+    segments:[{en:'Despite',tr:'-e rağmen'},{en:'the high cost',tr:'yüksek maliyet'},{en:'of the treatment,',tr:'tedavinin'},{en:'many patients',tr:'birçok hasta'},{en:'prefer',tr:'tercih eder'},{en:'it.',tr:'onu'}],
+    steps:[
+      {title:'Önce boşluktan sonrasına bak',text:'The high cost = yüksek maliyet. Burada bir eylem yok; bir şeyin maliyetinden söz ediliyor.'},
+      {title:'İki düşünceyi karşılaştır',text:'Tedavi pahalı ama hastalar onu tercih ediyor. Yani “-e rağmen” anlamı gerekiyor.'},
+      {title:'Uygun kalıbı seç',text:'Despite + isim kullanılır. Although ve even though da “rağmen” anlamına gelir, fakat ardından bir özne ve fiil ister. Bu yüzden C.'}
+    ]
+  },
   hintTr:'Boşluktan sonra çekimli fiil mi, isim grubu mu var?',
   review:{ status:'draft' }
 }, ...starterQuestions];
