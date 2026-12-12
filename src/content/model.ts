@@ -25,6 +25,7 @@ export type Question = {
   vocabulary: Vocabulary[];
   miniLessonTr: string;
   strategyTr: string;
+  hintTr?: string;
   review: { status: 'draft' } | { status: 'reviewed'; reviewer: string; date: string; evidence: string };
 };
 const record = (v: unknown): v is Record<string, unknown> =>
@@ -54,6 +55,7 @@ export function validateQuestion(value: unknown, scope: 'public' | 'private' = '
     if (!nonempty(q[key])) errors.push(key);
   }
   if (member(q.type,['reading','cloze','paragraph-completion','irrelevant-sentence']) && !nonempty(q.passage)) errors.push('passage required');
+  if (q.hintTr !== undefined && !nonempty(q.hintTr)) errors.push('hintTr');
   if (q.passage !== undefined && !nonempty(q.passage)) errors.push('passage');
   if (!Array.isArray(q.options) || q.options.length !== 5) errors.push('five options required');
   else {
