@@ -4,7 +4,7 @@ for(const width of [320,390,1280]){
  test(`study at ${width}px`,async({page})=>{
   await page.setViewportSize({width,height:844});
   await page.goto('/');
-  await page.getByRole('button',{name:'Sorular',exact:true}).filter({visible:true}).click();
+  await page.locator(width<=680?'.bottom-nav':'.sidebar-links').getByRole('button',{name:'Sorular',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Soru atölyesi'})).toBeVisible();
   await expect(page.getByRole('button',{name:'Cevabımı kontrol et'})).toBeDisabled();
   await page.getByRole('button',{name:'İpucu al'}).click();
@@ -20,15 +20,15 @@ for(const width of [320,390,1280]){
   await page.getByRole('button',{name:'Sonraki soru',exact:true}).last().click();
   await expect(page.getByRole('heading',{name:/Poor sleep/})).toBeVisible();
   await page.reload();
-  await page.getByRole('button',{name:'Sorular',exact:true}).filter({visible:true}).click();
+  await page.locator(width<=680?'.bottom-nav':'.sidebar-links').getByRole('button',{name:'Sorular',exact:true}).click();
   await expect(page.getByText('1/11 çözüldü')).toBeVisible();
   await page.getByRole('button',{name:/Çıkmış sorular/}).click();
-  const q={...questions[0],id:'archive-fixture',source:{kind:'archive',sessionId:'yokdil-fen-2019-2',number:1}};
+  const q={...questions[0],id:'yokdil-fen-2019-2-01',source:{kind:'archive',sessionId:'yokdil-fen-2019-2',number:1}};
   await page.getByLabel('Çalışma paketi dosyası').setInputFiles({name:'test.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({version:1,title:'Test',questions:[q],answerKey:{[q.id]:q.answer}}))});
   await expect(page.getByText('1 çıkmış soru bu cihaza kaydedildi.')).toBeVisible();
   await expect(page.getByText('2019 / 2 · Soru 1')).toBeVisible();
   await page.reload();
-  await page.getByRole('button',{name:'Sorular',exact:true}).filter({visible:true}).click();
+  await page.locator(width<=680?'.bottom-nav':'.sidebar-links').getByRole('button',{name:'Sorular',exact:true}).click();
   await expect(page.getByText('2019 / 2 · Soru 1')).toBeVisible();
  });
 }

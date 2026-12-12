@@ -12,7 +12,7 @@ export function parsePack(raw:string):Pack {
   if(!obj(x)||x.version!==1||typeof x.title!=='string'||!x.title.trim()||!Array.isArray(x.questions)||!obj(x.answerKey))throw Error('Paket biçimi geçersiz.');
   if(x.questions.length>472||validateCatalog(x.questions,'private').length)throw Error('Soru verileri eksik, yinelenmiş veya geçersiz.');
   const qs=x.questions as Question[], key=x.answerKey;
-  if(qs.some(q=>q.source.kind!=='archive'||!Object.hasOwn(key,q.id)||key[q.id]!==q.answer)||Object.keys(key).length!==qs.length)throw Error('Kaynak veya cevap anahtarı uyuşmuyor.');
+  if(qs.some(q=>q.source.kind!=='archive'||q.id!==q.source.sessionId+'-'+String(q.source.number).padStart(2,'0')||!Object.hasOwn(key,q.id)||key[q.id]!==q.answer)||Object.keys(key).length!==qs.length)throw Error('Kaynak veya cevap anahtarı uyuşmuyor.');
   return {version:1,title:x.title,questions:qs,answerKey:key as Record<string,OptionId>};
 }
 export function mergePack(previous:Pack|null,next:Pack):Pack {

@@ -1,7 +1,7 @@
 import { describe,it,expect } from 'vitest';
 import { questions } from './questions';
 import { mergePack,parsePack,readAttempts,tally } from './study';
-const q={...questions[0],id:'archive-test-1',source:{kind:'archive',sessionId:'yokdil-fen-2019-2',number:1}};
+const q={...questions[0],id:'yokdil-fen-2019-2-01',source:{kind:'archive',sessionId:'yokdil-fen-2019-2',number:1}};
 const raw=JSON.stringify({version:1,title:'Test fixture',questions:[q],answerKey:{[q.id]:q.answer}});
 describe('private study packs',()=>{
  it('accepts structurally valid archive data with matching key',()=>expect(parsePack(raw).questions).toHaveLength(1));
