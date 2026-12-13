@@ -18,7 +18,7 @@ test('local migration and second device sync with a mocked private API',async({b
   attempts={...b.seedAttempts,...attempts,...b.changes};days={...b.seedDays,...days,...b.days};
   await route.fulfill({status:200,headers,json:{revision,attempts,days,...(b.revision!==revision||b.pack?{pack}:{})}});
  });
- const a=await first.newPage();await a.goto('/');
+ const a=await first.newPage();await a.goto('/admin');
  await a.evaluate(({initial,id})=>{localStorage.setItem('english-private-pack-v1',JSON.stringify(initial));localStorage.setItem('english-question-attempts-v1',JSON.stringify({[id]:'B'}));},{initial,id:q.id});
  await a.reload();
  await expect.poll(()=>a.evaluate(()=>localStorage.getItem('english-private-pack-v1'))).toBeNull();
@@ -28,7 +28,7 @@ test('local migration and second device sync with a mocked private API',async({b
  await a.getByRole('button',{name:'Bağlan ve eşitle'}).click();
  await expect(a.getByText('Bulutla eşitlendi',{exact:true})).toBeVisible();
  expect(pack).not.toBeNull();expect(attempts[q.id]).toBe('B');
- const b=await second.newPage();await b.goto('/');
+ const b=await second.newPage();await b.goto('/admin');
  await b.getByLabel('Eşitleme durumu',{exact:true}).click();await b.getByText('Yönetici erişimi',{exact:true}).click();
  await b.getByLabel('Erişim anahtarı').fill(key);
  await b.getByRole('button',{name:'Bağlan ve eşitle'}).click();
