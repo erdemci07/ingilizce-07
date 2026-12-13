@@ -118,3 +118,4 @@ h1{font-size:clamp(26px,4vw,36px)}
 .bottom-nav button span{font-size:11px}
 .bottom-nav button.selected span{color:var(--ink);font-weight:750}
 .journey .bar button{min-height:44px}
+.learn-pair .chip{grid-column:1/-1;justify-self:start;font-size:12px}

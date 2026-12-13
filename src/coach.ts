@@ -20,7 +20,7 @@ export function plan(log:Entry[],day:string,cards:Card[],qs:readonly Question[],
  if(d<day&&['rate','answer','read','lesson','strategy'].includes(k))attended.add(d)
  }
  const number=Math.min(84,attended.size+1),phase=Math.floor((number-1)/14)
- const fresh=cards.filter(c=>!states.has(c.id))
+ const fresh=cards.filter(c=>!states.has(c.id)).sort((a,b)=>Number(saved.has(b.id))-Number(saved.has(a.id)))
  const due=cards.filter(c=>(states.get(c.id)?.due??'9999')<=day).sort((a,b)=>states.get(a.id)!.due.localeCompare(states.get(b.id)!.due))
  const studied=[...states.values()]
  const left=Math.min(fresh.length,Math.max(0,goal-studied.filter(s=>s.first===day).length))
@@ -37,7 +37,7 @@ export function plan(log:Entry[],day:string,cards:Card[],qs:readonly Question[],
  const count=new Set(daily.filter(e=>e[2]==='answer').map(e=>e[3])).size
  const target=Math.max(1,Math.round(times[3]/(phase>=4?3:5)))
  const done=units.filter((_,i)=>[!left,!reviewLeft,daily.some(e=>e[2]==='lesson'),count>=target,daily.some(e=>e[2]==='read')][i])
- const priority=(q:Question)=>Number(flags.has(q.id))*12+(attempts[q.id]?attempts[q.id]===q.answer?-20:9:0)+Number(phase<=1?['grammar','vocabulary'].includes(q.type):phase===2?q.type.startsWith('translation'):phase===3||phase===4?q.type==='reading':false)*4+Number(phase<2&&q.difficulty==='foundation')*3
+ const priority=(q:Question)=>Number(flags.has(q.id))*32+(attempts[q.id]?attempts[q.id]===q.answer?-20:9:0)+Number(phase<=1?['grammar','vocabulary'].includes(q.type):phase===2?q.type.startsWith('translation'):phase===3||phase===4?q.type==='reading':false)*4+Number(phase<2&&q.difficulty==='foundation')*3
  const next=qs.filter(q=>!daily.some(e=>e[2]==='answer'&&e[3]===q.id)).sort((a,b)=>priority(b)-priority(a))[0]
  const week=Array.from({length:7},(_,i)=>advance(day,i-6)).map(date=>{
  const rows=log.filter(e=>e[1]===date)

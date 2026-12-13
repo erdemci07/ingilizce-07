@@ -1,3 +1,4 @@
+import {starters} from './primer'
 import CardsWorker from './cards.worker?worker&inline'
 import {useEffect,useMemo,useState} from 'react'
 import {CalendarDays,ChartNoAxesCombined,Check,ChevronRight,CircleHelp,Clock3,GraduationCap,Languages,Leaf,LibraryBig,Menu,X,Sun,Moon,BookOpen,RotateCcw} from 'lucide-react'
@@ -37,7 +38,19 @@ export default function App(){
  return()=>worker.terminate()
  },[qs])
  const attempts=useMemo(()=>{void tick;return readAttempts(localStorage.getItem(ATTEMPT_KEY))},[tick])
- const p=useMemo(()=>plan(log,day,cards,qs,attempts),[log,day,cards,qs,attempts])
+ const notebook=useMemo(()=>{
+ const saved=new Set<string>()
+ for(const e of log)if(e[2]==='save'){if(e[4]==='1')saved.add(e[3]);else saved.delete(e[3])}
+ const map=new Map(cards.map(c=>[c.id,c]))
+ for(const id of saved)if(!map.has(id)){
+ for(const q of [...qs,...starters]){
+ const item=q.learning?.segments.find(s=>clean(s.en)===id)
+ if(item){map.set(id,{id,word:item.en,meaningTr:item.tr,partOfSpeech:'Bağlam içinde',refs:[q.id],family:[],exampleEn:q.learning!.segments.map(s=>s.en).join(' '),exampleTr:q.translationTr,rank:0,phrase:true});break}
+ }
+ }
+ return [...map.values()]
+ },[cards,log,qs])
+ const p=useMemo(()=>plan(log,day,notebook,qs,attempts),[log,day,notebook,qs,attempts])
  useEffect(()=>{provideSummary(()=>cards.length?p.summary:undefined)},[cards,p])
  useEffect(()=>{
  document.documentElement.dataset.theme=dark?'dark':'light'
@@ -62,16 +75,6 @@ export default function App(){
  for(const event of ['coach-data',CLOUD_UPDATED,'storage','online','offline'])window.removeEventListener(event,refresh)
  window.removeEventListener('coach-error',warn);document.removeEventListener('visibilitychange',flush)}
  },[day])
- const notebook=useMemo(()=>{
- const map=new Map(cards.map(c=>[c.id,c]))
- for(const id of p.saved)if(!map.has(id)){
- for(const q of qs){
- const item=q.learning?.segments.find(s=>clean(s.en)===id)
- if(item){map.set(id,{id,word:item.en,meaningTr:item.tr,partOfSpeech:'Bağlam içinde',refs:[q.id],family:[],exampleEn:q.learning!.segments.map(s=>s.en).join(' '),exampleTr:q.translationTr,rank:0,phrase:true});break}
- }
- }
- return [...map.values()]
- },[cards,p.saved,qs])
  function navigate(id:Page,focus=''){setPage(id);select(focus);setMenu(false);window.scrollTo(0,0)}
  const open=(id:string)=>navigate('questions',id)
  const title=pages.find(t=>t.id===page)?.label

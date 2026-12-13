@@ -56,3 +56,35 @@ test('invite leaves the address bar and uses a device credential on restart',asy
  expect(used).toBe(1)
  await expect(page.getByLabel('Erişim anahtarı')).not.toBeVisible()
 })
+test('offline review and notebook reach the second device on reconnect',async({browser})=>{
+ const entries:string[][]=[]
+ const a=await browser.newContext(),b=await browser.newContext()
+ try{
+ for(const ctx of [a,b]){
+ await ctx.addInitScript(()=>localStorage.setItem('english-study-access-v1','a'.repeat(64)))
+ await ctx.route('**/ingilizceStudyApi',async route=>{
+ const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Allow-Methods':'POST, OPTIONS'}
+ if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers})
+ const body=route.request().postDataJSON()
+ const events=entries.slice(body.cursor)
+ entries.push(...body.events)
+ return route.fulfill({headers,json:{events,cursor:entries.length,days:{},revision:0,attempts:{},pack:null}})
+ })
+ }
+ const one=await a.newPage()
+ await one.goto('/')
+ await one.locator('.sidebar-links').getByText('Kelimeler').click()
+ await one.locator('.face').click()
+ await a.setOffline(true)
+ await one.getByText('Deftere ekle',{exact:true}).first().click()
+ await one.getByText('Biliyorum',{exact:true}).click()
+ await a.setOffline(false)
+ await expect.poll(()=>entries.filter(e=>e[2]==='rate'||e[2]==='save').length).toBe(2)
+ const two=await b.newPage()
+ await two.goto('/')
+ await two.locator('.sidebar-links').getByText('Kelimeler').click()
+ await two.getByRole('button',{name:'Defter',exact:true}).click()
+ await expect(two.locator('.rows button')).toHaveCount(1)
+ await expect(two.locator('.rows small')).not.toHaveText('Yeni')
+ }finally{await a.close();await b.close()}
+})

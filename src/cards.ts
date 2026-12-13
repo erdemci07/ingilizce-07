@@ -56,7 +56,7 @@ export function schedule(log:Entry[]){
  const prev=states.get(key),grade=Number(v)
  const ease=Math.min(3,Math.max(1.3,(prev?.ease??2.5)+[-.25,-.15,0,.15][grade]))
  const streak=grade<2?0:(prev?.streak??0)+1
- const interval=grade===0?1:grade===1?2:streak===1?grade===3?4:2:Math.min(180,Math.round((prev?.interval??1)*ease))
+ const interval=grade===0?1:grade===1?2:streak===1?grade===3?5:3:Math.min(180,Math.round((prev?.interval??1)*ease))
  states.set(key,{due:advance(date,interval),ease,interval,streak,grade,first:prev?.first??date,last:date})
  }
  return states

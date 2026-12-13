@@ -39,5 +39,13 @@ HTTPS Hosting'de manifest, PNG ikonlar ve push service worker. Çevrimdışı de
 ## ENG-002C — Mobil soru atölyesi
 11 özgün alıştırma, cevap onayı, isteğe bağlı ipucu, Türkçe çözüm, açılır seçenek/kelime/mini ders kartları, tür ve oturum filtresi, cihazda saklanan cevaplar. Özel arşiv JSON paketi dosya seçiciyle tarayıcıya aktarılır, sunucuya gönderilmez; giriş gerekmez. Paket biçimi: {version:1,title,questions,answerKey:{questionId:optionId}}. Yapısal kontrol ve anahtar eşleşmesi, kaynak doğruluğunu bağımsız olarak kanıtlamaz. 2 MB paket sınırı, en çok 472 kayıt, aynı kimlikte çakışan içerik reddedilir. Yerel depolama temizlenirse paket ve cevaplar silinir; cihazlar arasında eşitlenmez. ÖSYM soru metinleri veya özel Drive bağlantıları bu repoda yoktur. İçerikler insan incelemesi bekleyen öğretim taslaklarıdır.
 
-## ENG-002F — Bulut eşitleme
-Optional private study access key, stored only on the device; no account screen. Requires deployed ingilizceStudyApi and a random 64-hex secret. Existing local packages and answers migrate on first successful connection; existing cloud answers win migration conflicts. Explicit changes sync on local edit, focus, reconnect and every 60 seconds while visible. Same answer/day: last successful explicit write wins. No server delete. Local copies remain after disconnect; clear site data to remove them. No remote erasure. Shared key authorizes both reading and editing, intended only for trusted teacher/student. Local cache and sync metadata use localStorage; storage quota or network failure is reported, no guarantee of offline persistence if browser clears data. Actual device migration must be verified after deploy. No private question content or key in repo.
+
+## 84 günlük çalışma alanı
+
+Önceki bölümler sürüm geçmişidir. Özel sınav içeriği dağıtılan dosyalarda bulunmaz. Yetkili bir cihaz açıldığında eşitleme kendiliğinden başlar. Bulut simgesinden ilk yönetici kurulumu veya beş dakika geçerli tek kullanımlık davet oluşturma yapılabilir. Bağlantıyı güvenilir alıcıya özel olarak iletin. Yeni davet öncekinin yerini alır. Cihaz erişimleri ana sır değiştirilince geçersiz olur. Bağlantıyı kesmek yerel içeriği kaldırmaz.
+
+İlk yükleme gerekiyorsa Sorular bölümünde Çıkmış sorular sekmesinden özel JSON dosyasını seçin. Geçiş, doğrulanmış arşivi IndexedDB'ye taşır. Aynı kimlikli farklı sorular çakışma olarak raporlanır. Geçiş başarısızsa site verilerini silmeyin. Arşiv, yedek ve kimlik bilgilerini depoya eklemeyin.
+
+Plan aktif çalışma günlerini sayar. Kart aralıkları önceki başarıyla değişir. Gelişimde süre, görünür sayfadaki yakın etkileşimden hesaplanan yaklaşık etkin süredir. Önceki günlük görevler ayrı gösterilir. Bildirim saati İstanbul saatidir. Eşitlenmeyen aboneliklerde varsayılan saat 19.00'dur.
+
+Doğrulama için npm run check ve npm run test:ui kullanın. Özel arşivi test verisi olarak depoya eklemeyin. Denetim kaydı DEVELOPMENT_PROGRESS.md dosyasındadır.
