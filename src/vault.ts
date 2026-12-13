@@ -92,5 +92,5 @@ export async function accept(sent:Entry[],result:{events?:Entry[],cursor?:number
  channel?.postMessage(rows.map(e=>e[0]))
  changed()
  }
- return !!result.more||pending.size>0
+ return !!result.more||result.events.length>0||pending.size>0
 }

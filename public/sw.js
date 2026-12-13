@@ -50,6 +50,6 @@ self.addEventListener('fetch',event=>{
  }catch{return await cache.match('/')||Response.error()}
  })());
  }else if(/^\/assets\/[\w.-]+\.(?:js|css)$/.test(url.pathname)){
- event.respondWith(caches.open(shell).then(async c=>await c.match(req)||fetch(req)));
+ event.respondWith(caches.open(shell).then(async c=>await c.match(url.pathname,{ignoreVary:true})||fetch(req)));
  }
 });

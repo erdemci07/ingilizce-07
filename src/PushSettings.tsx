@@ -45,7 +45,7 @@ export default function PushSettings() {
           userVisibleOnly:true, applicationServerKey:decodeVapid(vapidPublicKey),
         });
         await request({action:'subscribe',deviceSecret:secret,subscription:sub.toJSON()});
-        setActive(true); setMessage('Bildirimler etkinleştirildi. Deneme bildirimi gönderebilirsin.');
+        window.dispatchEvent(new Event('english-study-local-change')); setActive(true); setMessage('Bildirimler etkinleştirildi. Deneme bildirimi gönderebilirsin.');
       } else {
         const secret = storedSecret();
         if (!secret) throw new Error('Önce bildirimleri etkinleştir.');
@@ -70,14 +70,14 @@ export default function PushSettings() {
   return <section className="push-panel">
     <button className="push-heading" onClick={()=>setExpanded(v=>!v)} aria-expanded={expanded}>
       <span className="task-icon">{active?<Bell size={21}/>:<BellOff size={21}/>}</span>
-      <span><strong>Çalışma hatırlatmaları</strong><small>{active?'Cihaz bağlı · Her gün 19.00':'Günlük bildirimleri ayarla'}</small></span>
+      <span><strong>Çalışma hatırlatmaları</strong><small>{active?'Cihaz bağlı':'Günlük bildirimleri ayarla'}</small></span>
       <span className="push-right">{expanded?'−':'+'}</span>
     </button>
     {expanded&&<div className="push-content">
       {iosInstall?<p>iPhone veya iPad’de Safari → Paylaş → Ana Ekrana Ekle. Uygulamayı ana ekrandan aç ve buradan bildirimleri etkinleştir. iOS 16.4 veya üzeri gerekir.</p>:
       !available?<p>Bu tarayıcı Web Push desteklemiyor. Android’de Chrome, iOS’ta ana ekrana eklenmiş Safari uygulamasını kullan.</p>:
-      active?<><p>Her gün Türkiye saatiyle 19.00’da bir çalışma hatırlatması. Telefonun bildirim ayarları teslimatı etkileyebilir.</p><div className="push-actions"><button disabled={busy} onClick={()=>void run('test')}>Deneme gönder</button><button disabled={busy} onClick={()=>void run('unsubscribe')}>Bildirimleri kapat</button></div></>:
-      <><p>Her gün 19.00’da bu cihazda çalışma hatırlatması al. Hesap veya kod gerekmez. Öğrenme verilerin cihazında kalır.</p><div className="push-actions"><button disabled={busy} onClick={()=>void run('subscribe')}>Bildirimleri etkinleştir</button>{storedSecret()&&<button disabled={busy} onClick={()=>void run('unsubscribe')}>Bağlantıyı kaldır</button>}</div></>}
+      active?<><p>Eşitlenen cihazlarda plan saatini kullanır. Diğer cihazlarda saat 19.00. Telefonun bildirim ayarları teslimatı etkileyebilir.</p><div className="push-actions"><button disabled={busy} onClick={()=>void run('test')}>Deneme gönder</button><button disabled={busy} onClick={()=>void run('unsubscribe')}>Bildirimleri kapat</button></div></>:
+      <><p>Türkiye saatine göre günde en çok bir plan hatırlatması al. Kişisel hatırlatmalar için cihazını eşitle.</p><div className="push-actions"><button disabled={busy} onClick={()=>void run('subscribe')}>Bildirimleri etkinleştir</button>{storedSecret()&&<button disabled={busy} onClick={()=>void run('unsubscribe')}>Bağlantıyı kaldır</button>}</div></>}
       <p role="status" aria-live="polite">{busy?'İşlem sürüyor…':message}</p>
     </div>}
   </section>;

@@ -11,3 +11,7 @@ src/vault.ts, main.tsx, cloudStudy.ts, CloudSettings.tsx, QuestionPractice.tsx, 
 reading.ts ve Lessons.tsx ile 25 özel metin için giriş cümlesi çözümü, ana düşünce ve destekleyici bilgi, sıralı ve sesli okuma. Reader at Work I metinleri kopyalanmadı. Diğer cümlelerde öğrenci yönlendirilir. Her sözcük için bağımsız sözlük karşılığı yoksa grup çevirisi görünür.
 ## ENG-007
 Dokuz strateji ve ilgili soru bağlantıları eklendi. TypeScript ve src lint geçti. React ekran bağlantıları sonraki adımda.
+## ENG-008 / ENG-009
+App.tsx ve PushSettings.tsx günlük 30–120 dakika, etkin günler, 6 aşama ve saat seçimi. coach.ts kelime unutma, geciken tekrar ve bağlaç yanlışlarına göre süreleri değiştirir. Arşivden öneri seçilir. Gerçek push teslimi sınanmadı.
+## ENG-011 / ENG-012
+Stats.tsx ve QuestionPractice.tsx ile cevap olayları, neden, tahmin, yeniden çözüm, haftalık etkin süre, tür ve konu çözümlemesi. style.css ile gece teması ve küçük ekran yerleşimi. Ders commit 04400e1. 25/25 paragraf yeniden oluşturuldu. Mobil kabul testleri sürüyor.
