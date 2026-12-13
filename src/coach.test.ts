@@ -21,3 +21,9 @@ describe('Kartlar ve aktif günler',()=>{
  for(const n of [30,60,90,120])expect(plan([['0',day,'duration','',String(n)]],day,cards,questions,{}).times.reduce((a,b)=>a+b)).toBe(n)
  })
 })
+import {lessons,strategies} from './course'
+import {questionTypes} from './content/model'
+it('covers all formats and provides paired examples',()=>{
+ expect(Object.keys(strategies)).toEqual([...questionTypes])
+ for(const l of lessons)for(const s of l[2].split('|'))expect(s.split('=')).toHaveLength(2)
+})
