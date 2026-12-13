@@ -1,10 +1,20 @@
-import { useEffect, useState } from 'react';
-import CloudSettings from './CloudSettings';
-import { CLOUD_UPDATED, localChanged } from './cloudStudy';
-import PushSettings from './PushSettings';
-import QuestionPractice from './QuestionPractice';
-import { BookOpen, CalendarDays, ChartNoAxesCombined, Check, ChevronRight, CircleHelp, Clock3, GraduationCap, Languages, Leaf, LibraryBig, Menu, RotateCcw, Sparkles, Target, X } from 'lucide-react';
-import { dateKey, emptyProgress, readProgress, STORAGE_KEY, toggle, type Progress } from './progress';
+import {starters} from './primer'
+import CardsWorker from './cards.worker?worker&inline'
+import {useEffect,useMemo,useState} from 'react'
+import {CalendarDays,ChartNoAxesCombined,Check,ChevronRight,CircleHelp,Clock3,GraduationCap,Languages,Leaf,LibraryBig,Menu,X,Sun,Moon,BookOpen,RotateCcw} from 'lucide-react'
+import CloudSettings from './CloudSettings'
+import {CLOUD_UPDATED,provideSummary} from './cloudStudy'
+import PushSettings from './PushSettings'
+import QuestionPractice from './QuestionPractice'
+import Stats from './Stats'
+import Words from './Words'
+import Lessons from './Lessons'
+import {archive,historyLog,record,today} from './vault'
+import {plan,phases} from './coach'
+import {questions} from './content/questions'
+import {ATTEMPT_KEY,readAttempts} from './content/study'
+import {clean,deck,type Card} from './cards'
+import {lessons} from './course'
 type Page = 'today' | 'words' | 'questions' | 'lessons' | 'progress';
 const pages = [
   { id:'today', label:'Bugün', icon:CalendarDays },
@@ -13,61 +23,97 @@ const pages = [
   { id:'lessons', label:'Dersler', icon:LibraryBig },
   { id:'progress', label:'Gelişim', icon:ChartNoAxesCombined }
 ] as const;
-const tasks = [
-  {id:'words', label:'10 akademik kelime', detail:'Kelime ailesi ve örnek cümleler', time:10, icon:Languages},
-  {id:'review', label:'Kelime tekrarı', detail:'Öğrenilenleri hatırla', time:5, icon:RotateCcw},
-  {id:'grammar', label:'Although / Despite', detail:'Kısa konu anlatımı', time:7, icon:BookOpen},
-  {id:'questions', label:'10 sınav tarzı soru', detail:'Açıklamalı soru pratiği', time:15, icon:CircleHelp},
-  {id:'reading', label:'Akademik paragraf', detail:'Ana fikir ve detay çalışması', time:10, icon:LibraryBig}
-];
-const words = [
-  ['significant','sıfat','önemli, kayda değer','significance, significantly'],
-  ['reduce','fiil','azaltmak','reduction, reduced'],
-  ['increase','fiil / isim','artmak, artış','increasing, increasingly'],
-  ['prevent','fiil','önlemek','prevention, preventive'],
-  ['require','fiil','gerektirmek','requirement, required'],
-  ['improve','fiil','geliştirmek','improvement, improved'],
-  ['however','bağlaç zarfı','ancak','contrast connector'],
-  ['therefore','bağlaç zarfı','bu nedenle','result connector'],
-  ['although','bağlaç','-e rağmen','although + clause'],
-  ['despite','edat','-e rağmen','despite + noun / V-ing']
-];
-function loadProgress(): Progress {const day=dateKey(new Date()); try {return readProgress(localStorage.getItem(STORAGE_KEY),day);} catch {return emptyProgress(day);}}
+
 export default function App(){
-  const [page,setPage]=useState<Page>('today');
-  const [menu,setMenu]=useState(false);
-  const [progress,setProgress]=useState<Progress>(loadProgress);
-  const day=dateKey(new Date());
-  const current=progress.date===day?progress:emptyProgress(day);
-  const pct=current.done.length*20;
-  useEffect(()=>{const refresh=()=>setProgress(loadProgress());window.addEventListener(CLOUD_UPDATED,refresh);return()=>window.removeEventListener(CLOUD_UPDATED,refresh);},[]);
-  function toggleTask(id:string){
-    const next=toggle(progress.date===day?progress:emptyProgress(day),id);
-    setProgress(next);
-    try{localStorage.setItem(STORAGE_KEY,JSON.stringify(next));localChanged();}catch{/* local progress remains in memory */}
-  }
-  function navigate(id:Page){setPage(id);setMenu(false); window.scrollTo({top:0,behavior:'smooth'});}
-  const title=pages.find(p=>p.id===page)?.label;
+ const [page,setPage]=useState<Page>('today'),[menu,setMenu]=useState(false),[start,select]=useState('')
+ const [dark,theme]=useState(()=>localStorage.getItem('coach-theme')==='dark')
+ const [tick,update]=useState(0),[error,fail]=useState('')
+ const [cards,setCards]=useState<Card[]>([])
+ const pack=archive(),qs=pack?.questions??questions,log=historyLog(),day=today()
+ useEffect(()=>{
+ const worker=new CardsWorker()
+ worker.onmessage=e=>setCards(e.data)
+ worker.onerror=()=>setCards(deck(qs))
+ worker.postMessage(qs)
+ return()=>worker.terminate()
+ },[qs])
+ const attempts=useMemo(()=>{void tick;return readAttempts(localStorage.getItem(ATTEMPT_KEY))},[tick])
+ const notebook=useMemo(()=>{
+ const saved=new Set<string>()
+ for(const e of log)if(e[2]==='save'){if(e[4]==='1')saved.add(e[3]);else saved.delete(e[3])}
+ const map=new Map(cards.map(c=>[c.id,c]))
+ for(const id of saved)if(!map.has(id)){
+ for(const q of [...qs,...starters]){
+ const item=q.learning?.segments.find(s=>clean(s.en)===id)
+ if(item){map.set(id,{id,word:item.en,meaningTr:item.tr,partOfSpeech:'Bağlam içinde',refs:[q.id],family:[],exampleEn:q.learning!.segments.map(s=>s.en).join(' '),exampleTr:q.translationTr,rank:0,phrase:true});break}
+ }
+ }
+ return [...map.values()]
+ },[cards,log,qs])
+ const p=useMemo(()=>plan(log,day,notebook,qs,attempts),[log,day,notebook,qs,attempts])
+ useEffect(()=>{provideSummary(()=>cards.length?p.summary:undefined)},[cards,p])
+ useEffect(()=>{
+ document.documentElement.dataset.theme=dark?'dark':'light'
+ localStorage.setItem('coach-theme',dark?'dark':'light')
+ },[dark])
+ useEffect(()=>{
+ const refresh=()=>update(x=>x+1)
+ const warn=()=>fail('Kayıt tamamlanamadı. Cihazda boş alanı kontrol et.')
+ let last=Date.now(),seconds=0
+ const touch=()=>{last=Date.now()}
+ const flush=()=>{if(seconds){record('minutes','active',String(seconds));seconds=0}}
+ const timer=setInterval(()=>{
+ if(document.visibilityState==='visible'&&Date.now()-last<90000)seconds+=5
+ if(seconds>=60)flush()
+ if(today()!==day)refresh()
+ },5000)
+ for(const event of ['pointerdown','scroll','keydown'])window.addEventListener(event,touch)
+ for(const event of ['coach-data',CLOUD_UPDATED,'storage','online','offline'])window.addEventListener(event,refresh)
+ window.addEventListener('coach-error',warn)
+ document.addEventListener('visibilitychange',flush)
+ return()=>{clearInterval(timer);for(const event of ['pointerdown','scroll','keydown'])window.removeEventListener(event,touch)
+ for(const event of ['coach-data',CLOUD_UPDATED,'storage','online','offline'])window.removeEventListener(event,refresh)
+ window.removeEventListener('coach-error',warn);document.removeEventListener('visibilitychange',flush)}
+ },[day])
+ function navigate(id:Page,focus=''){setPage(id);select(focus);setMenu(false);window.scrollTo(0,0)}
+ const open=(id:string)=>navigate('questions',id)
+ const title=pages.find(t=>t.id===page)?.label
+ const next=lessons.findIndex((_,i)=>!p.lessons.has(String(i)))
+ const tasks=[
+ {icon:Languages,label:'Yeni kelimeler',detail:p.left+' kart kaldı',go:()=>navigate('words','Yeni')},
+ {icon:RotateCcw,label:'Aralıklı tekrar',detail:p.reviewLeft?p.reviewLeft+' kart bekliyor':'Bugün bekleyen kart yok',go:()=>navigate('words','Tekrar')},
+ {icon:BookOpen,label:'Dil bilgisi',detail:lessons[p.linkWeak?12:next<0?(p.number-1)%lessons.length:next][0],go:()=>navigate('lessons','Dil bilgisi')},
+ {icon:CircleHelp,label:'Rehberli soru',detail:Math.min(p.count,p.target)+' / '+p.target+' soru',go:()=>open(p.next?.id??'')},
+ {icon:LibraryBig,label:'Okuma ve çeviri',detail:'Bir metni adım adım çöz',go:()=>navigate('lessons','Okuma')}
+ ]
   return <div className="layout">
     <aside className={'sidebar '+(menu?'open':'')}>
       <div className="brand"><span className="brand-icon"><GraduationCap size={24}/></span><span><strong>İngilizce Koçum</strong><small>YDS · YÖKDİL</small></span><button className="close-menu" aria-label="Menüyü kapat" onClick={()=>setMenu(false)}><X size={20}/></button></div>
       <span className="aside-kicker">ÇALIŞMA ALANI</span>
       <nav className="sidebar-links">{pages.map(p=><button className={page===p.id?'selected':''} key={p.id} onClick={()=>navigate(p.id)}><p.icon size={19}/>{p.label}{page===p.id&&<ChevronRight className="push-right" size={15}/>}</button>)}</nav>
-      <div className="motivation"><Leaf size={22}/><strong>Küçük adımlarla ilerle.</strong><span>Bugün öğrendiğin bir kelime, yarın çözdüğün bir soru olabilir.</span></div><p className="aside-footer">ENG-002F · Çalışma alanı</p>
+      <div className="motivation"><Leaf size={22}/><strong>Küçük adımlarla ilerle.</strong><span>Bugün öğrendiğin bir kelime, yarın çözdüğün bir soru olabilir.</span></div><p className="aside-footer">YÖKDİL Fen · 84 gün</p>
     </aside>
     {menu&&<button className="overlay" aria-label="Menüyü kapat" onClick={()=>setMenu(false)}/>}
-    <div className="body"><header className="topbar"><button className="menu-toggle" aria-label="Menüyü aç" onClick={()=>setMenu(true)}><Menu size={21}/></button><span>Öğrenme alanı <span className="muted">/</span> <b>{title}</b></span><span className="push-right">{new Intl.DateTimeFormat('tr-TR',{day:'numeric',month:'long',year:'numeric'}).format(new Date())}</span></header>
-    <main className="content">
-      <CloudSettings visible={page==='today'||page==='questions'||page==='progress'}/>
-      {page==='today'&&<><div className="heading"><p className="kicker">SANA ÖZEL ÇALIŞMA ALANI</p><h1>Bugün güzel bir gün <span>✳</span></h1><p>Kısa tekrarlar, doğru stratejiler ve düzenli pratikle hedefine yaklaş.</p></div>
-      <div className="hero"><span className="hero-kicker"><Target size={17}/> 12 HAFTALIK YOLCULUĞUN</span><div className="hero-score"><strong>65</strong><div>hedef puanın <small>/ 100</small></div></div><p>Akademik İngilizceyi adım adım birlikte geliştirelim.</p><BookOpen className="hero-watermark" size={130} strokeWidth={.9}/><div className="hero-foot"><span>Bugünkü çalışmaların</span><span>%{pct} tamamlandı</span><div className="track"><div style={{width:pct+'%'}}/></div></div></div>
-      <div className="section-heading"><div><span className="kicker">GÜNLÜK PLAN</span><h2>Sıradaki adımların</h2></div><span className="count"><Check size={15}/>{current.done.length} / 5 tamamlandı</span></div>
-      <div className="tasks">{tasks.map(t=><button key={t.id} className={'task '+(current.done.includes(t.id)?'done':'')} aria-pressed={current.done.includes(t.id)} onClick={()=>toggleTask(t.id)}><span className="task-icon"><t.icon size={22}/></span><span className="task-info"><strong>{t.label}</strong><small>{t.detail}</small></span><span className="task-time"><Clock3 size={14}/> {t.time} dk</span><span className="circle-check">{current.done.includes(t.id)&&<Check size={15}/>}</span></button>)}</div>
-      <PushSettings/><div className="tip"><Sparkles size={18}/>{pct===100?'Harika! Bugünkü örnek planı tamamladın.':'Görevleri bitirdikçe dokunarak tamamlandı olarak işaretleyebilirsin.'}</div></>}
-      {page==='words'&&<><div className="heading"><p className="kicker">KELİME LABORATUVARI</p><h1>Bugünün kelimeleri</h1><p>Kelime türünü, anlamını ve aynı aileden gelen kelimeleri birlikte öğren.</p></div><div className="tip"><Languages size={20}/>10 akademik kelime · İlk sürüm örnek içerik. Akıllı kartlar sonraki fazda.</div><div className="word-list">{words.map((w,i)=><div className="word" key={w[0]}><span>{String(i+1).padStart(2,'0')}</span><div><strong>{w[0]}</strong><small>{w[1]}</small></div><div><strong>{w[2]}</strong><small>{w[3]}</small></div></div>)}</div></>}
-      {page==='questions'&&<><div className="heading"><p className="kicker">SORU ATÖLYESİ</p><h1>Soru atölyesi</h1><p>Bir soru çöz, Türkçe anlatımla konuyu öğren.</p></div><QuestionPractice/></>}
-      {page==='lessons'&&<><div className="heading"><p className="kicker">MİKRO DERSLER</p><h1>Kuralları mantığıyla öğren</h1><p>Önce cümle yapısı, ardından sınav stratejisi.</p></div><div className="panel lesson"><span className="kicker">DERS 01</span><h2>İngilizce cümlenin anatomisi</h2><p>Önce çekimli fiili, sonra özneyi bul. Yan cümleleri ayrı incele.</p><div className="sample"><span>Regular exercise</span> <b>improves</b> <span>health.</span></div><small>Özne · Fiil · Nesne</small></div><div className="panel lesson"><span className="kicker">DERS 02</span><h2>Although ve Despite</h2><p>Her ikisi de zıtlık ilişkisi kurar; ancak ardından farklı gramer yapıları gelir.</p><div className="rules"><span>Although + <b>özne + fiil</b></span><span>Despite + <b>isim / V-ing</b></span></div></div></>}
-      {page==='progress'&&<><div className="heading"><p className="kicker">GELİŞİM ALANI</p><h1>İlerlemeni gör</h1><p>Günlük küçük adımlar, uzun vadede büyük fark yaratır.</p></div><div className="metrics"><div><small>Günlük görev</small><strong>{current.done.length}/5</strong><span>Tamamlanan</span></div><div><small>Tamamlanan süre</small><strong>{tasks.filter(t=>current.done.includes(t.id)).reduce((sum,t)=>sum+t.time,0)} <em>dk</em></strong><span>Görev süreleri toplamı</span></div><div><small>Hedef puan</small><strong>65 <em>/100</em></strong><span>YDS / YÖKDİL</span></div></div><div className="tip"><ChartNoAxesCombined size={19}/>Bulut bağlantısı açıkken günlük görevler ve soru cevapları eşitlenir. Deneme grafikleri ve tekrar sistemi sonraki fazda eklenecek.</div></>}
+
+ <div className="body"><header className="topbar"><button className="menu-toggle" aria-label="Menüyü aç" onClick={()=>setMenu(true)}><Menu size={21}/></button><b>{title}</b><span className="push-right"/><button className="chip" aria-label="Tema değiştir" onClick={()=>theme(!dark)}>{dark?<Sun size={19}/>:<Moon size={19}/>}</button><CloudSettings visible/></header>
+ <main className="content">
+ {error&&<p role="alert">{error}</p>}
+ {!navigator.onLine&&<p className="tip">Çevrimdışısın. Bağlantı geldiğinde eşitleme yeniden denenecek.</p>}
+ {page==='today'?<>
+ <section className="hero journey"><small>YÖKDİL FEN · 60–70 PUAN HEDEFİ</small><h1>Gün {p.number} <span>/ 84</span></h1><p>{phases[p.phase]}</p><div className="track"><div style={{width:p.number/84*100+'%'}}/></div>
+ <div className="bar">{[30,60,90,120].map(n=><button className="chip" key={n} aria-pressed={p.duration===n} onClick={()=>record('duration','',String(n))}>{n} dk</button>)}</div></section>
+ {!pack&&<button className="tip" onClick={()=>navigate('questions')}>Özel arşivini davet bağlantısıyla eşitle veya Sorular bölümünden paket ekle.</button>}
+ <div className="section-heading"><h2>Bugünün planı</h2><span className="count">{p.done.length}/5</span></div>
+ <div className="tasks">{tasks.map((t,i)=>{const done=p.done.includes(['words','review','grammar','questions','reading'][i]);return <button key={t.label} className={'task '+(done?'done':'')} onClick={t.go}><span className="task-icon"><t.icon size={20}/></span><span className="task-info"><strong>{t.label}</strong><small>{t.detail}</small></span><span className="task-time"><Clock3 size={14}/> {p.times[i]} dk</span>{done?<Check size={18}/>:<ChevronRight size={18}/>}</button>})}</div>
+ <details><summary>84 günlük yol haritan ve hedeflerin</summary><p>Çalışmadığın günler sıranı değiştirmez. Bir etkinliği bitirince plan güncellenir. Tekrarı gelen kart yoksa süreyi kelimelere ayır.</p>
+ {phases.map((x,i)=><p key={x}>{i===p.phase?'● ':''}{i*14+1}–{i*14+14} · {x}</p>)}
+ <label>Günlük yeni kart <select value={p.goal} onChange={e=>record('goal','',e.target.value)}>{[5,10,15,20,25,30].map(n=><option key={n}>{n}</option>)}</select></label>
+ <label> Hatırlatma saati (Türkiye) <select value={p.hour} onChange={e=>record('hour','',e.target.value)}>{Array.from({length:24},(_,i)=><option key={i} value={i}>{String(i).padStart(2,'0')}.00</option>)}</select></label></details><PushSettings/>
+ </>:<><h1>{page==='questions'?'Soru atölyesi':title}</h1>
+ {page==='questions'&&<QuestionPractice start={start}/>}
+ {page==='words'&&(cards.length?<Words initial={start||'Yeni'} cards={notebook} p={p} open={open}/>:<p>Kartlar hazırlanıyor…</p>)}
+ {page==='lessons'&&<Lessons qs={qs} cards={cards} p={p} open={open} initial={start}/>}
+ {page==='progress'&&<Stats p={p} qs={qs} attempts={attempts} open={open}/>}</>}
     </main></div>
     <nav className="bottom-nav" aria-label="Mobil menü">{pages.map(p=><button className={page===p.id?'selected':''} key={p.id} onClick={()=>navigate(p.id)}><p.icon size={20}/><span>{p.label}</span></button>)}</nav>
   </div>;

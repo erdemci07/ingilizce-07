@@ -1,0 +1,14 @@
+import type {Question} from './content/model'
+
+export const primers=[
+ ['Bir bitkinin ihtiyaçları','Bitki için yeterli ışığın önemi','It sözcüğünü gördüğünde bitkiye geri dön.','A plant=Bir bitki|needs=ihtiyaç duyar|light.=ışığa|It=O|grows=büyür|slowly=yavaşça|in the dark.=karanlıkta','Bitkinin ışığa ihtiyacı vardır. Karanlıkta yavaş büyür.','Bitki–ihtiyaç duyar|O (bitki)–büyür'],
+ ['Buz ve su','Isı, suyun hâlini değiştirir.','İkinci cümledeki it hangi maddeyi gösteriyor?','Ice=Buz|is=…dır|solid water.=katı hâldeki su|When=…dığında|it=o|gets warm,=ısınır|it=o|melts.=erir|The water=Su|can freeze=donabilir|again.=tekrar','Buz, suyun katı hâlidir. Isındığında erir. Su tekrar donabilir.','Buz–katı sudur|O (buz)–erir|Su–donabilir'],
+ ['Kuşların yolculuğu','Besin kaynakları kuşların hareketlerini etkiler.','Because gerekçeyi, but ise beklentiyi değiştiren bilgiyi getirir.','Some birds=Bazı kuşlar|fly=uçar|south=güneye|in winter.=kışın|They=Onlar|leave=ayrılır|because=çünkü|food=yiyecek|is scarce.=azdır|But=Ancak|other birds=diğer kuşlar|stay=kalır|and=ve|eat=yer|seeds.=tohumlar','Bazı kuşlar kışın güneye uçar. Yiyecek az olduğu için ayrılırlar. Ancak başka kuşlar kalıp tohum yer.','Bazı kuşlar–uçar|Onlar–ayrılır|Diğer kuşlar–kalır ve yer'],
+ ['İki farklı yüzey','Yüzey rengi ısınmayı etkileyebilir.','Aynı koşullardaki iki nesnenin hangi tek özelliğinin değiştiğini bul.','We=Biz|put=koyduk|two cups=iki bardak|in the sun.=güneşe|One=Biri|was black,=siyahtı|and=ve|the other=öteki|was white.=beyazdı|Although=Her ne kadar|both=her ikisi de|received=alsa da|the same light,=aynı ışığı|the black cup=siyah bardak|got warmer.=daha çok ısındı','Güneşe iki bardak koyduk. Biri siyah, öteki beyazdı. İkisi de aynı ışığı almasına rağmen siyah bardak daha çok ısındı.','Biz–koyduk|Biri ve diğeri–siyahtı ve beyazdı|Siyah bardak–daha çok ısındı'],
+ ['Orman ve yağmur','Bitki örtüsü toprak kaybını azaltabilir.','İlk cümledeki gözlemi, ikinci cümledeki mekanizmayı ve son cümledeki sonucu ayır.','Rain=Yağmur|can carry away=sürükleyip götürebilir|loose soil.=gevşek toprağı|The roots=Kökleri|of trees=ağaçların|hold=tutar|soil=toprağı|in place.=yerinde|Therefore,=Bu nedenle|less soil=daha az toprak|is lost=kaybedilir|where=…yerlerde|trees=ağaçlar|grow.=yetişir','Yağmur gevşek toprağı sürükleyebilir. Ağaç kökleri toprağı yerinde tutar. Bu nedenle ağaçların yetiştiği yerlerde daha az toprak kaybedilir.','Yağmur–sürükleyebilir|Ağaç kökleri–tutar|Daha az toprak–kaybedilir']
+]
+export type TextUnit=Pick<Question,'id'|'passage'|'translationTr'|'learning'|'source'>
+export const starters:TextUnit[]=primers.map((a,i)=>{
+ const segments=a[3].split('|').map(x=>{const [en,tr]=x.split('=');return {en,tr}})
+ return {id:'intro-'+i,source:{kind:'original'},passage:segments.map(s=>s.en).join(' '),translationTr:a[4],learning:{segments,steps:[]}}
+})
