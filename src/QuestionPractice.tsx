@@ -1,3 +1,4 @@
+import {archive as loadPack,saveArchive} from './vault'
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, Lightbulb, RotateCcw, Upload, X } from 'lucide-react';
 import { CLOUD_UPDATED, localChanged, storedKey } from './cloudStudy';
@@ -5,10 +6,9 @@ import { LearningTranslation, LearningStrategy } from './LearningGuide';
 import { archiveSessions } from './content/archive';
 import { questions } from './content/questions';
 import type { OptionId, Question, QuestionType } from './content/model';
-import { ATTEMPT_KEY, MAX_PACK_BYTES, PACK_KEY, mergePack, parsePack, readAttempts, tally, type Pack, type Attempts } from './content/study';
+import { ATTEMPT_KEY, MAX_PACK_BYTES, mergePack, parsePack, readAttempts, tally, type Attempts } from './content/study';
 
 const labels:Record<QuestionType,string>={vocabulary:'Kelime bilgisi',grammar:'Dilbilgisi',cloze:'Paragrafta boşluk', 'sentence-completion':'Cümle tamamlama','translation-en-tr':'İngilizce → Türkçe','translation-tr-en':'Türkçe → İngilizce','paragraph-completion':'Paragraf tamamlama','irrelevant-sentence':'Anlamı bozan cümle',reading:'Okuma'};
-function loadPack():Pack|null {try{const raw=localStorage.getItem(PACK_KEY);return raw?parsePack(raw):null;}catch{return null;}}
 function loadAttempts():Attempts {try{return readAttempts(localStorage.getItem(ATTEMPT_KEY));}catch{return {};}}
 function sourceLabel(q:Question){
   if(q.source.kind==='original')return 'Özgün alıştırma';
@@ -79,12 +79,12 @@ export default function QuestionPractice(){
   function recordAnswer(a:OptionId){if(!q)return;setActiveId(q.id);const next={...attempts,[q.id]:a};setAttempts(next);try{localStorage.setItem(ATTEMPT_KEY,JSON.stringify(next));localChanged();}catch{setMessage('Cevap bu oturumda kayıtlı; cihaz depolaması kullanılamıyor.');}}
   async function importFile(file:File){
     setBusy(true);setMessage('');
-    try{if(file.size>MAX_PACK_BYTES)throw Error('Paket 4 MB sınırını aşıyor.');const next=mergePack(pack,parsePack(await file.text()));localStorage.setItem(PACK_KEY,JSON.stringify(next));setPack(next);localChanged(true);changeMode('archive');setMessage(storedKey()?`${next.questions.length} soru cihazda hazır; bulut eşitlemesi bekleniyor.`:`${next.questions.length} çıkmış soru bu cihaza kaydedildi.`);}
+    try{if(file.size>MAX_PACK_BYTES)throw Error('Paket 4 MB sınırını aşıyor.');const next=mergePack(pack,parsePack(await file.text()));await saveArchive(next);setPack(next);localChanged(true);changeMode('archive');setMessage(storedKey()?`${next.questions.length} soru cihazda hazır; bulut eşitlemesi bekleniyor.`:`${next.questions.length} çıkmış soru bu cihaza kaydedildi.`);}
     catch(e){setMessage(e instanceof Error?e.message:'Paket aktarılamadı.');}
     finally{setBusy(false);if(fileRef.current)fileRef.current.value='';}
   }
-  function removePack(){if(storedKey()){setMessage('Bulut bağlıyken paket kaldırılamaz. Önce bağlantıyı kaldır.');return;}if(!window.confirm('Çıkmış soru paketi ve ona ait cevap kayıtları bu cihazdan kaldırılsın mı?'))return;
-    try{const ids=new Set(pack?.questions.map(q=>q.id));const next=Object.fromEntries(Object.entries(attempts).filter(([id])=>!ids.has(id)));localStorage.setItem(ATTEMPT_KEY,JSON.stringify(next));localStorage.removeItem(PACK_KEY);setAttempts(next);setPack(null);setActiveId('');setSession('all');setType('all');setStatus('all');setMessage('Paket kaldırıldı.');}catch{setMessage('Cihaz depolamasına erişilemedi.');}}
+  async function removePack(){if(storedKey()){setMessage('Bulut bağlıyken paket kaldırılamaz. Önce bağlantıyı kaldır.');return;}if(!window.confirm('Çıkmış soru paketi ve ona ait cevap kayıtları bu cihazdan kaldırılsın mı?'))return;
+    try{const ids=new Set(pack?.questions.map(q=>q.id));const next=Object.fromEntries(Object.entries(attempts).filter(([id])=>!ids.has(id)));localStorage.setItem(ATTEMPT_KEY,JSON.stringify(next));await saveArchive(null);setAttempts(next);setPack(null);setActiveId('');setSession('all');setType('all');setStatus('all');setMessage('Paket kaldırıldı.');}catch{setMessage('Cihaz depolamasına erişilemedi.');}}
   return <div className="study-area">
     <div className="study-tabs" role="group" aria-label="Soru kaynağı"><button aria-pressed={mode==='original'} onClick={()=>changeMode('original')}>Özgün pratik <span>{questions.length}</span></button><button aria-pressed={mode==='archive'} onClick={()=>changeMode('archive')}>Çıkmış sorular <span>{pack?.questions.length??0}</span></button></div>
     {mode==='archive'&&<div className="study-import"><input ref={fileRef} type="file" accept=".json,application/json" aria-label="Çalışma paketi dosyası" className="study-file" onChange={e=>{const file=e.target.files?.[0];if(file)void importFile(file);}}/><button className="study-secondary" disabled={busy} onClick={()=>fileRef.current?.click()}><Upload size={17}/> {busy?'Aktarılıyor…':'Çalışma paketi ekle'}</button>{pack&&<button className="study-text-button" disabled={busy} onClick={removePack}>Paketi kaldır</button>}<p>Bulut bağlantısı açıkken yeni paketler eşitlenir. Bağlantı yoksa cihazda saklanır.</p></div>}

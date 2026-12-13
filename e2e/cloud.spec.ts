@@ -21,13 +21,15 @@ test('local migration and second device sync with a mocked private API',async({b
  const a=await first.newPage();await a.goto('/');
  await a.evaluate(({initial,id})=>{localStorage.setItem('english-private-pack-v1',JSON.stringify(initial));localStorage.setItem('english-question-attempts-v1',JSON.stringify({[id]:'B'}));},{initial,id:q.id});
  await a.reload();
- await a.getByText('Özel çalışma alanını bağla',{exact:true}).click();
+ await expect.poll(()=>a.evaluate(()=>localStorage.getItem('english-private-pack-v1'))).toBeNull();
+ await a.reload();
+ await a.getByLabel('Eşitleme durumu',{exact:true}).click();await a.getByText('Yönetici erişimi',{exact:true}).click();
  await a.getByLabel('Erişim anahtarı').fill(key);
  await a.getByRole('button',{name:'Bağlan ve eşitle'}).click();
  await expect(a.getByText('Bulutla eşitlendi',{exact:true})).toBeVisible();
  expect(pack).not.toBeNull();expect(attempts[q.id]).toBe('B');
  const b=await second.newPage();await b.goto('/');
- await b.getByText('Özel çalışma alanını bağla',{exact:true}).click();
+ await b.getByLabel('Eşitleme durumu',{exact:true}).click();await b.getByText('Yönetici erişimi',{exact:true}).click();
  await b.getByLabel('Erişim anahtarı').fill(key);
  await b.getByRole('button',{name:'Bağlan ve eşitle'}).click();
  await expect(b.getByText('Bulutla eşitlendi',{exact:true})).toBeVisible();

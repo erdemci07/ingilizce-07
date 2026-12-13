@@ -19,3 +19,37 @@ self.addEventListener('notificationclick', event => {
     return self.clients.openWindow('/');
   })());
 });
+
+// Only the public application shell belongs in Cache Storage.
+const shell='english-shell-v2';
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+ const cache=await caches.open(shell);
+ const response=await fetch('/',{cache:'reload'});
+ if(!response.ok)throw Error('shell');
+ const html=await response.clone().text();
+ const assets=[...html.matchAll(/(?:src|href)="(\/assets\/[\w.-]+\.(?:js|css))"/g)].map(m=>m[1]);
+ await cache.addAll(assets);
+ await cache.put('/',response);
+})()));
+self.addEventListener('fetch',event=>{
+ const req=event.request,url=new URL(req.url);
+ if(req.method!=='GET'||url.origin!==location.origin||url.search)return;
+ if(url.pathname==='/'&&req.mode==='navigate'){
+ event.respondWith((async()=>{
+ const cache=await caches.open(shell);
+ try{
+ const res=await fetch(req);
+ if(!res.ok)throw Error('offline');
+ const html=await res.clone().text();
+ const assets=[...html.matchAll(/(?:src|href)="(\/assets\/[\w.-]+\.(?:js|css))"/g)].map(m=>m[1]);
+ const missing=[];
+ for(const path of assets)if(!await cache.match(path))missing.push(path);
+ await cache.addAll(missing);
+ await cache.put('/',res.clone());
+ return res;
+ }catch{return await cache.match('/')||Response.error()}
+ })());
+ }else if(/^\/assets\/[\w.-]+\.(?:js|css)$/.test(url.pathname)){
+ event.respondWith(caches.open(shell).then(async c=>await c.match(req)||fetch(req)));
+ }
+});
