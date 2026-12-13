@@ -125,7 +125,7 @@ test('fresh anonymous browser loads 472 questions and keeps personal answers loc
 })
 
 test('anonymous notification summary updates silently without study authorization',async({browser})=>{
- const qs:Question[]=archiveSessions.flatMap(s=>s.numbers.map(number=>({...questions[0],id:s.id+'-'+String(number).padStart(2,'0'),source:{kind:'archive',sessionId:s.id,number},stem:'Fixture '+s.id+' '+number+' _____.',learning:undefined})))
+ const qs:Question[]=archiveSessions.flatMap(s=>s.numbers.map(number=>({...questions[0],id:s.id+'-'+String(number).padStart(2,'0'),source:{kind:'archive',sessionId:s.id,number},stem:'Fixture '+s.id+' '+number+' _____.',vocabulary:[...questions[0].vocabulary,{...questions[0].vocabulary[0],word:'fixture '+String.fromCharCode(97+number%26)+String.fromCharCode(97+Math.floor(number/26))}],learning:undefined})))
  const pack={version:1,title:'Test catalog',questions:qs,answerKey:Object.fromEntries(qs.map(q=>[q.id,q.answer]))}
  const ctx=await browser.newContext({permissions:['notifications']})
  const summaries:Record<string,unknown>[]=[]
