@@ -69,6 +69,12 @@ jobs:
             *) echo "::error::Set repository Actions variable GCP_WIF_PROVIDER to the verified GitHub provider resource in zumrenet-657e1."; exit 1 ;;
           esac
           test -s dist/index.html
+      - name: Verify live public catalog before deploying student UI
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --retry 3 --retry-all-errors --max-time 60 'https://us-central1-zumrenet-657e1.cloudfunctions.net/ingilizceStudyApi?catalog=1' -o /tmp/english-catalog.json
+          node --input-type=module -e 'import fs from "node:fs"; const x=JSON.parse(fs.readFileSync("/tmp/english-catalog.json","utf8")); if(x.count!==472||x.pack?.questions?.length!==472||new Set(x.pack.questions.map(q=>q.id)).size!==472||Object.keys(x).sort().join(",")!=="count,pack,revision") throw Error("Public catalog incomplete or unexpected response"); console.log("Verified public catalog: "+x.count+" unique questions; revision "+x.revision);'
+          rm -f /tmp/english-catalog.json
       - name: Authenticate using Workload Identity Federation
         uses: google-github-actions/auth@v3
         with:
