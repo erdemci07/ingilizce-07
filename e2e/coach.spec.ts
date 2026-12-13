@@ -123,3 +123,43 @@ test('fresh anonymous browser loads 472 questions and keeps personal answers loc
  expect(privateCalls).toBe(0)
  }finally{await a.close();await b.close()}
 })
+
+test('anonymous notification summary updates silently without study authorization',async({browser})=>{
+ const qs:Question[]=archiveSessions.flatMap(s=>s.numbers.map(number=>({...questions[0],id:s.id+'-'+String(number).padStart(2,'0'),source:{kind:'archive',sessionId:s.id,number},stem:'Fixture '+s.id+' '+number+' _____.',vocabulary:[...questions[0].vocabulary,{...questions[0].vocabulary[0],word:'fixture '+String.fromCharCode(97+number%26)+String.fromCharCode(97+Math.floor(number/26))}],learning:undefined})))
+ const pack={version:1,title:'Test catalog',questions:qs,answerKey:Object.fromEntries(qs.map(q=>[q.id,q.answer]))}
+ const ctx=await browser.newContext({permissions:['notifications']})
+ const summaries:Record<string,unknown>[]=[]
+ let privateCalls=0
+ try{
+ await ctx.addInitScript(()=>{
+ localStorage.setItem('english-push-device-v1','a'.repeat(64))
+ // The network is mocked; simulate an already granted browser notification permission.
+ if(typeof Notification==='undefined')Object.defineProperty(window,'Notification',{value:class {static permission='granted'}})
+ else Object.defineProperty(Notification,'permission',{get:()=> 'granted',configurable:true})
+ })
+ await ctx.route(publicUrl,r=>r.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:{revision:1,count:472,pack}}))
+ await ctx.route('**/ingilizceStudyApi',r=>{privateCalls++;return r.fulfill({status:401,json:{}})})
+ await ctx.route('**/ingilizcePushApi',async r=>{
+ const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Content-Type','Access-Control-Allow-Methods':'POST, OPTIONS'}
+ if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers})
+ const b=r.request().postDataJSON()
+ if(b.action==='summary'){
+ expect(b.deviceSecret).toBe('a'.repeat(64))
+ expect(Object.keys(b).sort()).toEqual(['action','deviceSecret','summary'])
+ expect(Object.keys(b.summary).sort()).toEqual(['day','done','due','hour','left','weak'])
+ summaries.push(b.summary)
+ }
+ return r.fulfill({headers,json:{ok:true}})
+ })
+ const p=await ctx.newPage();await p.goto('/')
+ await expect(p.getByText('Çıkmış sorular hazırlanıyor…')).not.toBeVisible()
+ await expect.poll(()=>summaries.at(-1)?.hour,{timeout:15000}).toBe(19)
+ await p.getByText('84 günlük yol haritan ve hedeflerin').click()
+ await p.getByLabel('Hatırlatma saati (Türkiye)').selectOption('9')
+ await expect.poll(()=>summaries.at(-1)?.hour).toBe(9)
+ await p.getByLabel('Günlük yeni kart').selectOption('15')
+ await expect.poll(()=>summaries.at(-1)?.left).toBe(15)
+ expect(privateCalls).toBe(0)
+ await expect(p.getByText('Yönetici erişimi')).toHaveCount(0)
+ }finally{await ctx.close()}
+})

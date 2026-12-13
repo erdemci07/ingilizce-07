@@ -6,6 +6,7 @@ import CloudSettings from './CloudSettings'
 import {refreshPublicCatalog} from './publicCatalog'
 import {CLOUD_UPDATED,provideSummary} from './cloudStudy'
 import PushSettings from './PushSettings'
+import {useReminderSync} from './useReminderSync'
 import QuestionPractice from './QuestionPractice'
 import Stats from './Stats'
 import Words from './Words'
@@ -64,6 +65,7 @@ export default function App(){
  },[cards,log,qs])
  const p=useMemo(()=>plan(log,day,notebook,qs,attempts),[log,day,notebook,qs,attempts])
  useEffect(()=>{provideSummary(()=>cards.length?p.summary:undefined)},[cards,p])
+ useReminderSync(cards.length&&pack?.questions.length===472?p.summary:undefined)
  useEffect(()=>{
  document.documentElement.dataset.theme=dark?'dark':'light'
  localStorage.setItem('coach-theme',dark?'dark':'light')
