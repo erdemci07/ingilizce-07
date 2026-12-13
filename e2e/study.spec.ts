@@ -3,7 +3,7 @@ import { questions } from '../src/content/questions';
 for(const width of [320,390,1280]){
  test(`study at ${width}px`,async({page})=>{
   await page.setViewportSize({width,height:844});
-  await page.goto('/');
+  await page.goto('/admin');
   await page.locator(width<=680?'.bottom-nav':'.sidebar-links').getByRole('button',{name:'Sorular',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Soru atölyesi'})).toBeVisible();
   await expect(page.getByRole('button',{name:'Cevabımı kontrol et'})).toBeDisabled();

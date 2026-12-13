@@ -3,6 +3,7 @@ import CardsWorker from './cards.worker?worker&inline'
 import {useEffect,useMemo,useState} from 'react'
 import {CalendarDays,ChartNoAxesCombined,Check,ChevronRight,CircleHelp,Clock3,GraduationCap,Languages,Leaf,LibraryBig,Menu,X,Sun,Moon,BookOpen,RotateCcw} from 'lucide-react'
 import CloudSettings from './CloudSettings'
+import {refreshPublicCatalog} from './publicCatalog'
 import {CLOUD_UPDATED,provideSummary} from './cloudStudy'
 import PushSettings from './PushSettings'
 import QuestionPractice from './QuestionPractice'
@@ -25,6 +26,17 @@ const pages = [
 ] as const;
 
 export default function App(){
+ const admin=location.pathname.replace(/\/$/,'')==='/admin'
+ const [catalogError,setCatalogError]=useState(false)
+ useEffect(()=>{
+ if(admin)return
+ const refresh=()=>{if(document.visibilityState==='visible')void refreshPublicCatalog().then(()=>setCatalogError(false)).catch(()=>setCatalogError(true))}
+ refresh()
+ const interval=setInterval(refresh,60000)
+ window.addEventListener('online',refresh);window.addEventListener('focus',refresh)
+ document.addEventListener('visibilitychange',refresh)
+ return()=>{clearInterval(interval);window.removeEventListener('online',refresh);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh)}
+ },[admin])
  const [page,setPage]=useState<Page>('today'),[menu,setMenu]=useState(false),[start,select]=useState('')
  const [dark,theme]=useState(()=>localStorage.getItem('coach-theme')==='dark')
  const [tick,update]=useState(0),[error,fail]=useState('')
@@ -95,14 +107,14 @@ export default function App(){
     </aside>
     {menu&&<button className="overlay" aria-label="Menüyü kapat" onClick={()=>setMenu(false)}/>}
 
- <div className="body"><header className="topbar"><button className="menu-toggle" aria-label="Menüyü aç" onClick={()=>setMenu(true)}><Menu size={21}/></button><b>{title}</b><span className="push-right"/><button className="chip" aria-label="Tema değiştir" onClick={()=>theme(!dark)}>{dark?<Sun size={19}/>:<Moon size={19}/>}</button><CloudSettings visible/></header>
+ <div className="body"><header className="topbar"><button className="menu-toggle" aria-label="Menüyü aç" onClick={()=>setMenu(true)}><Menu size={21}/></button><b>{title}</b><span className="push-right"/><button className="chip" aria-label="Tema değiştir" onClick={()=>theme(!dark)}>{dark?<Sun size={19}/>:<Moon size={19}/>}</button><CloudSettings visible={admin}/></header>
  <main className="content">
  {error&&<p role="alert">{error}</p>}
- {!navigator.onLine&&<p className="tip">Çevrimdışısın. Bağlantı geldiğinde eşitleme yeniden denenecek.</p>}
+ {!navigator.onLine&&<p className="tip">Çevrimdışısın. Cihazındaki kayıtlarla çalışabilirsin.</p>}
  {page==='today'?<>
  <section className="hero journey"><small>YÖKDİL FEN · 60–70 PUAN HEDEFİ</small><h1>Gün {p.number} <span>/ 84</span></h1><p>{phases[p.phase]}</p><div className="track"><div style={{width:p.number/84*100+'%'}}/></div>
  <div className="bar">{[30,60,90,120].map(n=><button className="chip" key={n} aria-pressed={p.duration===n} onClick={()=>record('duration','',String(n))}>{n} dk</button>)}</div></section>
- {!pack&&<button className="tip" onClick={()=>navigate('questions')}>Özel arşivini davet bağlantısıyla eşitle veya Sorular bölümünden paket ekle.</button>}
+ {!admin&&(!pack||pack.questions.length<472)&&<p className="tip" role="status">{catalogError?'Soru arşivi şu anda yüklenemedi. Bağlantı geldiğinde yeniden denenecek.':'Çıkmış sorular hazırlanıyor…'}</p>}
  <div className="section-heading"><h2>Bugünün planı</h2><span className="count">{p.done.length}/5</span></div>
  <div className="tasks">{tasks.map((t,i)=>{const done=p.done.includes(['words','review','grammar','questions','reading'][i]);return <button key={t.label} className={'task '+(done?'done':'')} onClick={t.go}><span className="task-icon"><t.icon size={20}/></span><span className="task-info"><strong>{t.label}</strong><small>{t.detail}</small></span><span className="task-time"><Clock3 size={14}/> {p.times[i]} dk</span>{done?<Check size={18}/>:<ChevronRight size={18}/>}</button>})}</div>
  <details><summary>84 günlük yol haritan ve hedeflerin</summary><p>Çalışmadığın günler sıranı değiştirmez. Bir etkinliği bitirince plan güncellenir. Tekrarı gelen kart yoksa süreyi kelimelere ayır.</p>
@@ -110,7 +122,7 @@ export default function App(){
  <label>Günlük yeni kart <select value={p.goal} onChange={e=>record('goal','',e.target.value)}>{[5,10,15,20,25,30].map(n=><option key={n}>{n}</option>)}</select></label>
  <label> Hatırlatma saati (Türkiye) <select value={p.hour} onChange={e=>record('hour','',e.target.value)}>{Array.from({length:24},(_,i)=><option key={i} value={i}>{String(i).padStart(2,'0')}.00</option>)}</select></label></details><PushSettings/>
  </>:<><h1>{page==='questions'?'Soru atölyesi':title}</h1>
- {page==='questions'&&<QuestionPractice start={start}/>}
+ {page==='questions'&&<QuestionPractice start={start} admin={admin}/>}
  {page==='words'&&(cards.length?<Words initial={start||'Yeni'} cards={notebook} p={p} open={open}/>:<p>Kartlar hazırlanıyor…</p>)}
  {page==='lessons'&&<Lessons qs={qs} cards={cards} p={p} open={open} initial={start}/>}
  {page==='progress'&&<Stats p={p} qs={qs} attempts={attempts} open={open}/>}</>}

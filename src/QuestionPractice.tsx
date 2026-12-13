@@ -45,7 +45,7 @@ function StudyQuestion({q,initial,onAnswer,onNext,hasNext}:{q:Question;initial:O
     </>}
   </article>;
 }
-export default function QuestionPractice({start=''}:{start?:string}){
+export default function QuestionPractice({start='',admin=false}:{start?:string;admin?:boolean}){
   const [pack,setPack]=useState(loadPack);
   const [attempts,setAttempts]=useState(loadAttempts);
   const [mode,setMode]=useState<'original'|'archive'>(()=>start.startsWith('original')?'original':loadPack()?'archive':'original');
@@ -66,9 +66,9 @@ export default function QuestionPractice({start=''}:{start?:string}){
       if(JSON.stringify(attemptsRef.current)!==JSON.stringify(nextAttempts))setRemoteEpoch(n=>n+1);
       setAttempts(nextAttempts);
     };
-    const packUpdate=()=>setPack(loadPack());window.addEventListener('coach-data',packUpdate);window.addEventListener(CLOUD_UPDATED,refresh);
+    const packUpdate=()=>{const next=loadPack();if(!pack&&next&&!start.startsWith('original'))setMode('archive');setPack(next);};window.addEventListener('coach-data',packUpdate);window.addEventListener(CLOUD_UPDATED,refresh);
     return()=>{window.removeEventListener('coach-data',packUpdate);window.removeEventListener(CLOUD_UPDATED,refresh);};
-  },[]);
+  },[pack,start]);
   const all=mode==='original'?questions:pack?.questions??[];
   const filtered=all.filter(q=>(type==='all'||q.type===type)&&(session==='all'||(q.source.kind==='archive'&&q.source.sessionId===session)));
   const counts=tally(filtered,attempts);
@@ -89,7 +89,7 @@ export default function QuestionPractice({start=''}:{start?:string}){
     try{const ids=new Set(pack?.questions.map(q=>q.id));const next=Object.fromEntries(Object.entries(attempts).filter(([id])=>!ids.has(id)));localStorage.setItem(ATTEMPT_KEY,JSON.stringify(next));await saveArchive(null);setAttempts(next);setPack(null);setActiveId('');setSession('all');setType('all');setStatus('all');setMessage('Paket kaldırıldı.');}catch{setMessage('Cihaz depolamasına erişilemedi.');}}
   return <div className="study-area">
     <div className="study-tabs" role="group" aria-label="Soru kaynağı"><button aria-pressed={mode==='original'} onClick={()=>changeMode('original')}>Özgün pratik <span>{questions.length}</span></button><button aria-pressed={mode==='archive'} onClick={()=>changeMode('archive')}>Çıkmış sorular <span>{pack?.questions.length??0}</span></button></div>
-    {mode==='archive'&&<div className="study-import"><input ref={fileRef} type="file" accept=".json,application/json" aria-label="Çalışma paketi dosyası" className="study-file" onChange={e=>{const file=e.target.files?.[0];if(file)void importFile(file);}}/><button className="study-secondary" disabled={busy} onClick={()=>fileRef.current?.click()}><Upload size={17}/> {busy?'Aktarılıyor…':'Çalışma paketi ekle'}</button>{pack&&<button className="study-text-button" disabled={busy} onClick={removePack}>Paketi kaldır</button>}<p>Bulut bağlantısı açıkken yeni paketler eşitlenir. Bağlantı yoksa cihazda saklanır.</p></div>}
+    {admin&&mode==='archive'&&<div className="study-import"><input ref={fileRef} type="file" accept=".json,application/json" aria-label="Çalışma paketi dosyası" className="study-file" onChange={e=>{const file=e.target.files?.[0];if(file)void importFile(file);}}/><button className="study-secondary" disabled={busy} onClick={()=>fileRef.current?.click()}><Upload size={17}/> {busy?'Aktarılıyor…':'Çalışma paketi ekle'}</button>{pack&&<button className="study-text-button" disabled={busy} onClick={removePack}>Paketi kaldır</button>}<p>Bulut bağlantısı açıkken yeni paketler eşitlenir. Bağlantı yoksa cihazda saklanır.</p></div>}
     {message&&<p className="study-message" role="status">{message}</p>}
     {all.length>0&&<>
       <div className="study-filters"><label>Konu<select value={type} onChange={e=>{setType(e.target.value as QuestionType|'all');setActiveId('');}}><option value="all">Tüm soru türleri</option>{[...new Set(all.map(q=>q.type))].map(t=><option key={t} value={t}>{labels[t]}</option>)}</select></label>{mode==='archive'&&<label>Oturum<select value={session} onChange={e=>{setSession(e.target.value);setActiveId('');}}><option value="all">Tüm oturumlar</option>{sessions.map(id=>{const s=archiveSessions.find(s=>s.id===id);return <option key={id} value={id}>{s?`${s.year} / ${s.term}`:id}</option>;})}</select></label>}</div>
@@ -97,7 +97,7 @@ export default function QuestionPractice({start=''}:{start?:string}){
       <div className="study-progress"><div><strong>{counts.answered}/{counts.total} çözüldü</strong><span>{counts.correct} doğru · {counts.answered-counts.correct} yanlış</span></div><progress max={counts.total||1} value={counts.answered} aria-label="Çözülen sorular"/></div>
       {q?<><div className="study-navigation"><button className="study-secondary" aria-label="Önceki soru" disabled={index===0} onClick={()=>go(index-1)}><ArrowLeft size={18}/></button><label><span className="study-sr">Soru seç</span><select aria-label="Soru seç" value={q.id} onChange={e=>go(eligible.findIndex(q=>q.id===e.target.value))}>{eligible.map((item,i)=><option key={item.id} value={item.id}>{i+1}. soru{Object.hasOwn(attempts,item.id)?' · çözüldü':''}</option>)}</select></label><button className="study-secondary" aria-label="Sonraki soru" disabled={index===eligible.length-1} onClick={()=>go(index+1)}><ArrowRight size={18}/></button></div><StudyQuestion key={q.id+':'+remoteEpoch} q={q} initial={start===q.id?null:Object.hasOwn(attempts,q.id)?attempts[q.id]:null} onAnswer={recordAnswer} onNext={()=>go(index+1)} hasNext={index<eligible.length-1}/></>:<p className="study-message">Bu filtreye uygun soru yok.</p>}
     </>}
-    {mode==='archive'&&!pack&&<div className="study-card study-empty"><BookOpen size={30}/><h2>Çıkmış soruların hazır olduğunda</h2><p>Öğretmenin hazırladığı JSON çalışma paketini yukarıdan ekle. Sorular, cevaplar ve Türkçe anlatımlar burada açılır.</p><button className="study-primary" onClick={()=>changeMode('original')}>Özgün sorularla başla <ArrowRight size={18}/></button></div>}
-    <p className="study-footnote">Öğretim içerikleri taslaktır. Bulut durumu yukarıda gösterilir; bağlantı yoksa kayıtlar bu cihazda kalır.</p>
+    {mode==='archive'&&!pack&&<div className="study-card study-empty"><BookOpen size={30}/><h2>Çıkmış sorular</h2><p>{admin?'Öğretmenin hazırladığı JSON çalışma paketini yukarıdan ekle.':'Sorular hazırlanıyor. İnternet bağlantını kontrol et; hazır olduğunda otomatik açılır.'}</p><button className="study-primary" onClick={()=>changeMode('original')}>Özgün sorularla başla <ArrowRight size={18}/></button></div>}
+    <p className="study-footnote">Öğretim içerikleri taslaktır.</p>
   </div>;
 }

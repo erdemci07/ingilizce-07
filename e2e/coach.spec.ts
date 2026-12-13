@@ -1,4 +1,9 @@
 import {test,expect} from '@playwright/test'
+import {archiveSessions} from '../src/content/archive'
+import {questions} from '../src/content/questions'
+import type {Question} from '../src/content/model'
+const publicUrl=/\/ingilizceStudyApi\?catalog=1/
+test.beforeEach(async({page})=>{await page.route(publicUrl,r=>r.fulfill({status:503,headers:{'Access-Control-Allow-Origin':'*'},json:{}}))})
 test('responsive learning loop and private local progress',async({page})=>{
  await page.goto('/')
  const nav=(name:string)=>page.locator('.bottom-nav:visible,.sidebar:visible .sidebar-links').getByRole('button',{name,exact:true}).click()
@@ -61,6 +66,7 @@ test('offline review and notebook reach the second device on reconnect',async({b
  const a=await browser.newContext(),b=await browser.newContext()
  try{
  for(const ctx of [a,b]){
+ await ctx.route(publicUrl,r=>r.fulfill({status:503,headers:{'Access-Control-Allow-Origin':'*'},json:{}}))
  await ctx.addInitScript(()=>localStorage.setItem('english-study-access-v1','a'.repeat(64)))
  await ctx.route('**/ingilizceStudyApi',async route=>{
  const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Allow-Methods':'POST, OPTIONS'}
@@ -86,5 +92,34 @@ test('offline review and notebook reach the second device on reconnect',async({b
  await two.getByRole('button',{name:'Defter',exact:true}).click()
  await expect(two.locator('.rows button')).toHaveCount(1)
  await expect(two.locator('.rows small')).not.toHaveText('Yeni')
+ }finally{await a.close();await b.close()}
+})
+
+test('fresh anonymous browser loads 472 questions and keeps personal answers local',async({browser})=>{
+ const qs:Question[]=archiveSessions.flatMap(s=>s.numbers.map(number=>({...questions[0],id:s.id+'-'+String(number).padStart(2,'0'),source:{kind:'archive',sessionId:s.id,number},stem:'Fixture '+s.id+' '+number+' _____.',learning:undefined})))
+ const pack={version:1,title:'Test catalog',questions:qs,answerKey:Object.fromEntries(qs.map(q=>[q.id,q.answer]))}
+ const a=await browser.newContext({viewport:{width:390,height:844}}),b=await browser.newContext({viewport:{width:390,height:844}})
+ let privateCalls=0
+ try{
+ for(const ctx of [a,b]){
+ await ctx.route(publicUrl,route=>route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:{revision:1,count:472,pack}}))
+ await ctx.route('**/ingilizceStudyApi',route=>{privateCalls++;return route.fulfill({status:401,json:{}})})
+ }
+ const p=await a.newPage();await p.goto('/')
+ await expect(p.getByText('Çıkmış sorular hazırlanıyor…')).not.toBeVisible()
+ await p.locator('.bottom-nav').getByRole('button',{name:'Sorular',exact:true}).click()
+ await expect(p.getByText('0/472 çözüldü')).toBeVisible()
+ await expect(p.getByLabel('Eşitleme durumu')).toHaveCount(0)
+ await expect(p.getByText('Çalışma paketi ekle')).toHaveCount(0)
+ await expect(p.getByText('Yönetici erişimi')).toHaveCount(0)
+ await p.locator('.study-choices button').first().click()
+ await p.getByText('Cevabımı kontrol et').click()
+ await p.reload()
+ await p.locator('.bottom-nav').getByRole('button',{name:'Sorular',exact:true}).click()
+ await expect(p.getByText('1/472 çözüldü')).toBeVisible()
+ const fresh=await b.newPage();await fresh.goto('/')
+ await fresh.locator('.bottom-nav').getByRole('button',{name:'Sorular',exact:true}).click()
+ await expect(fresh.getByText('0/472 çözüldü')).toBeVisible()
+ expect(privateCalls).toBe(0)
  }finally{await a.close();await b.close()}
 })
