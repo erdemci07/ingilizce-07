@@ -26,3 +26,6 @@ Commit zinciri 6f81a24, 35e14c4, 04400e1, 6e4ca90 ve bu değişiklik. Backend er
 
 ## Public catalog and quiet student UI
 Public read-only catalog downloads independently of private progress credentials. Normal UI has no admin or package controls; /admin retains existing authorized recovery and import. Fresh devices keep progress locally; existing authorized devices sync silently. Full-catalog and anonymous isolation browser regression added. Live catalog count must be verified after backend deployment.
+
+## Device-specific reminders
+Anonymous and authorized learners can send only their daily plan summary using the existing push device secret after notification permission. Backend stores per-device summary, honors selected hour, suppresses completed days and preserves legacy fallback. No full progress upload or new UI login. Real-device delivery remains a manual check.
