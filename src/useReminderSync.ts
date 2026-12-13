@@ -1,5 +1,5 @@
 import {useEffect,useRef} from 'react'
-import {request,storedSecret,supported} from './push'
+import {request,storedSecret} from './push'
 import type {Plan} from './coach'
 
 // Only the notification summary leaves the device, never its answer history.
@@ -13,7 +13,7 @@ export function useReminderSync(summary:Plan['summary']|undefined){
   let timer:ReturnType<typeof setTimeout>|undefined
   let stopped=false
   const sync=async()=>{
-   if(stopped||busy.current||!navigator.onLine||!supported()||Notification.permission!=='granted')return
+   if(stopped||busy.current||!navigator.onLine||typeof Notification==='undefined'||Notification.permission!=='granted')return
    const secret=storedSecret()
    if(!secret){sent.current='';return}
    const fingerprint=secret+payload

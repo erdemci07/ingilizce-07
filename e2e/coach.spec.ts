@@ -131,7 +131,12 @@ test('anonymous notification summary updates silently without study authorizatio
  const summaries:Record<string,unknown>[]=[]
  let privateCalls=0
  try{
- await ctx.addInitScript(()=>localStorage.setItem('english-push-device-v1','a'.repeat(64)))
+ await ctx.addInitScript(()=>{
+ localStorage.setItem('english-push-device-v1','a'.repeat(64))
+ // The network is mocked; simulate an already granted browser notification permission.
+ if(typeof Notification==='undefined')Object.defineProperty(window,'Notification',{value:class {static permission='granted'}})
+ else Object.defineProperty(Notification,'permission',{get:()=> 'granted',configurable:true})
+ })
  await ctx.route(publicUrl,r=>r.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:{revision:1,count:472,pack}}))
  await ctx.route('**/ingilizceStudyApi',r=>{privateCalls++;return r.fulfill({status:401,json:{}})})
  await ctx.route('**/ingilizcePushApi',async r=>{
@@ -147,7 +152,8 @@ test('anonymous notification summary updates silently without study authorizatio
  return r.fulfill({headers,json:{ok:true}})
  })
  const p=await ctx.newPage();await p.goto('/')
- await expect.poll(()=>summaries.at(-1)?.hour).toBe(19)
+ await expect(p.getByText('Çıkmış sorular hazırlanıyor…')).not.toBeVisible()
+ await expect.poll(()=>summaries.at(-1)?.hour,{timeout:15000}).toBe(19)
  await p.getByText('84 günlük yol haritan ve hedeflerin').click()
  await p.getByLabel('Hatırlatma saati (Türkiye)').selectOption('9')
  await expect.poll(()=>summaries.at(-1)?.hour).toBe(9)
